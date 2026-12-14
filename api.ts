@@ -275,7 +275,12 @@ export const api = {
 
   async saveOnboarding(input: any) {
     const id = await uid();
-    const { error } = await supabase.from("settings").upsert({ user_id: id, my_color: input.myColor, shift_team: input.shiftTeam });
+    const { error } = await supabase.from("settings").upsert({
+      user_id: id,
+      my_color: input.myColor ?? input.color ?? null,
+      shift_team: input.shiftTeam ?? null,
+      target_nox: input.targetNox ?? 160,
+    });
     if (error) throw error;
     return this.getSettings();
   },
@@ -294,9 +299,14 @@ export const api = {
 
   async setNoxTarget(input: { targetNox: number | null }) {
     const id = await uid();
-    await supabase.from("settings").upsert({ user_id: id, target_nox: input.targetNox });
+    const { error } = await supabase.from("settings").upsert({
+      user_id: id,
+      target_nox: input.targetNox ?? 160,
+    });
+    if (error) throw error;
     return this.getSettings();
   },
+
 
   async setPhotoBanMode(input: { enabled: boolean }) {
     const id = await uid();
