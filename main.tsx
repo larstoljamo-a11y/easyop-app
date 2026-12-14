@@ -5,6 +5,17 @@ import { App } from "./App";
 import { api, supabase } from "./api";
 import "./theme.css";
 
+const KEY_MAP: Record<string, string> = {
+  "trim-entries": "entries",
+  "nox-readings": "readings",
+  shifts: "shifts",
+  "drift-notices": "notices",
+  "lockout-sheets": "sheets",
+};
+
+const wrap = (key: string, d: any) =>
+  Array.isArray(d) ? { [key]: d } : d && Array.isArray(d[key]) ? d : { [key]: [] };
+
 const queryClient = new QueryClient({
   defaultOptions: {
     queries: {
@@ -13,8 +24,16 @@ const queryClient = new QueryClient({
   },
 });
 
-const wrap = <K extends string>(key: K) => (d: any) =>
-  Array.isArray(d) ? { [key]: d } : d && Array.isArray(d[key]) ? d : { [key]: [] };
+queryClient.getQueryCache().subscribe((event) => {
+  if (event.type === "updated" && event.action.type === "success") {
+    const qKey = String(event.query.queryKey[0] ?? "");
+    const prop = KEY_MAP[qKey];
+    const data = event.query.state.data as any;
+    if (prop && (Array.isArray(data) || !Array.isArray(data?.[prop]))) {
+      event.query.setData(wrap(prop, data));
+    }
+  }
+});
 
 const rootEl =
   document.querySelector<HTMLElement>("[data-generated-space-root]") ??
@@ -30,12 +49,12 @@ function BootApp() {
   useEffect(() => {
     let alive = true;
     Promise.all([
-      api.listEntries().then((d) => queryClient.setQueryData(["trim-entries"], wrap("entries")(d))),
-      api.listReadings().then((d) => queryClient.setQueryData(["nox-readings"], wrap("readings")(d))),
-      api.listShifts().then((d) => queryClient.setQueryData(["shifts"], wrap("shifts")(d))),
+      api.listEntries().then((d) => queryClient.setQueryData(["trim-entries"], wrap("entries", d))),
+      api.listReadings().then((d) => queryClient.setQueryData(["nox-readings"], wrap("readings", d))),
+      api.listShifts().then((d) => queryClient.setQueryData(["shifts"], wrap("shifts", d))),
       api.getSettings().then((d) => queryClient.setQueryData(["settings"], d)),
-      api.listDriftNotices().then((d) => queryClient.setQueryData(["drift-notices"], wrap("notices")(d))),
-      api.listLockoutSheets().then((d) => queryClient.setQueryData(["lockout-sheets"], wrap("sheets")(d))),
+      api.listDriftNotices().then((d) => queryClient.setQueryData(["drift-notices"], wrap("notices", d))),
+      api.listLockoutSheets().then((d) => queryClient.setQueryData(["lockout-sheets"], wrap("sheets", d))),
       api.getQuiz().then((d) => queryClient.setQueryData(["quiz"], d)),
     ])
       .catch(() => {})
