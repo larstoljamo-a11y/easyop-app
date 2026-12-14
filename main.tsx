@@ -10,9 +10,34 @@ const queryClient = new QueryClient({
   defaultOptions: {
     queries: {
       staleTime: 10_000,
-      placeholderData: (prev: unknown) => prev ?? [],
     },
   },
+});
+
+queryClient.setQueryData(["entries"], []);
+queryClient.setQueryData(["readings"], []);
+queryClient.setQueryData(["shifts"], []);
+queryClient.setQueryData(["driftNotices"], []);
+queryClient.setQueryData(["lockoutSheets"], []);
+queryClient.setQueryData(["quiz"], {
+  streak: 0,
+  bestStreak: 0,
+  totalPoints: 0,
+  correct: 0,
+  answered: 0,
+  questions: [],
+});
+queryClient.setQueryData(["settings"], {
+  myColor: null,
+  shiftTeam: null,
+  targetNox: 160,
+  photoBanMode: true,
+  baselineNox: null,
+  flueGasPerTds: 6000,
+  noxValueSekPerKg: 0,
+  showEconomy: true,
+  greenLogCount: 0,
+  headsUpCount: 0,
 });
 
 const rootEl =
