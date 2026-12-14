@@ -351,14 +351,17 @@ export const api = {
     const id = await uid();
     const { data, error } = await supabase.from("drift_notices").select("*").order("created_at", { ascending: false });
     if (error) throw error;
-    return (data ?? []).map((r: any) => ({
+    returnreturn { notices: (data ?? []).map((r: any) => ({
+ return { notices: (data ?? []).map((r: any) => ({
+
       ...r,
       isOwn: r.user_id === id,
       shiftTeam: r.shift_team,
       positionNumber: r.position_number,
       photoPaths: r.photo_paths ?? [],
-      createdAt: r.created_at,
-    }));
+      })) };
+
+;
   },
 
   async addDriftNotice(input: any) {
@@ -385,7 +388,7 @@ export const api = {
     const id = await uid();
     const { data, error } = await supabase.from("lockout_sheets").select("*, lockout_items(*)").order("created_at", { ascending: false });
     if (error) throw error;
-    return (data ?? []).map((s: any) => ({
+    return { sheets: (data ?? []).map((s: any) => ({
       id: s.id,
       isOwn: s.user_id === id,
       title: s.title,
@@ -411,7 +414,8 @@ export const api = {
         broken: it.broken,
         lockCardId: it.lock_card_id,
       })),
-    }));
+      })) };
+
   },
 
   async createLockoutSheet(input: any) {
