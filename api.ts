@@ -228,7 +228,7 @@ export const api = {
       startAt: r.start_at,
          })) };
 
-    }));
+
   },
 
   async addShift(input: any) {
