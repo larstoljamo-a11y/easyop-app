@@ -1,14 +1,16 @@
-import { QueryClient, QueryClientProvider, useQuery } from "@tanstack/react-query";
+
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { StrictMode, useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { App } from "./App";
-import { api, supabase } from "./api";
+import { supabase } from "./api";
 import "./theme.css";
 
 const queryClient = new QueryClient({
   defaultOptions: {
     queries: {
       staleTime: 10_000,
+      placeholderData: (prev: unknown) => prev ?? [],
     },
   },
 });
@@ -19,39 +21,6 @@ const rootEl =
 
 if (!rootEl) {
   throw new Error("missing root element");
-}
-
-function ReadyApp() {
-  const settings = useQuery({ queryKey: ["settings"], queryFn: () => api.getSettings() });
-  const entries = useQuery({ queryKey: ["entries"], queryFn: () => api.listEntries() });
-  const readings = useQuery({ queryKey: ["readings"], queryFn: () => api.listReadings() });
-  const shifts = useQuery({ queryKey: ["shifts"], queryFn: () => api.listShifts() });
-  const notices = useQuery({ queryKey: ["driftNotices"], queryFn: () => api.listDriftNotices() });
-  const sheets = useQuery({ queryKey: ["lockoutSheets"], queryFn: () => api.listLockoutSheets() });
-  const quiz = useQuery({ queryKey: ["quiz"], queryFn: () => api.getQuiz() });
-
-  const loading =
-    settings.isLoading ||
-    entries.isLoading ||
-    readings.isLoading ||
-    shifts.isLoading ||
-    notices.isLoading ||
-    sheets.isLoading ||
-    quiz.isLoading;
-
-  if (loading) {
-    return (
-      <div className="flex min-h-screen items-center justify-center bg-[var(--bg)] text-[var(--text)]">
-        Hämtar driftdata…
-      </div>
-    );
-  }
-
-  return (
-    <div className="hatch-space-root" data-hatch-space-root>
-      <App />
-    </div>
-  );
 }
 
 function AuthGate() {
@@ -146,7 +115,11 @@ function AuthGate() {
     );
   }
 
-  return <ReadyApp />;
+  return (
+    <div className="hatch-space-root" data-hatch-space-root>
+      <App />
+    </div>
+  );
 }
 
 createRoot(rootEl).render(
