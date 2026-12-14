@@ -358,7 +358,7 @@ export const api = {
     const id = await uid();
     const { data, error } = await supabase.from("drift_notices").select("*").order("created_at", { ascending: false });
     if (error) throw error;
-    returnreturn { notices: (data ?? []).map((r: any) => ({
+  
  return { notices: (data ?? []).map((r: any) => ({
 
       ...r,
