@@ -1,4 +1,3 @@
-
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { StrictMode, useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
@@ -14,11 +13,17 @@ const queryClient = new QueryClient({
   },
 });
 
-queryClient.setQueryData(["entries"], []);
-queryClient.setQueryData(["readings"], []);
-queryClient.setQueryData(["shifts"], []);
-queryClient.setQueryData(["driftNotices"], []);
-queryClient.setQueryData(["lockoutSheets"], []);
+const OBJECT_KEYS = new Set(["quiz", "settings"]);
+
+queryClient.getQueryCache().subscribe((event) => {
+  if (event.type === "added") {
+    const key = String(event.query.queryKey[0] ?? "");
+    if (!OBJECT_KEYS.has(key) && event.query.state.data === undefined) {
+      event.query.setData([]);
+    }
+  }
+});
+
 queryClient.setQueryData(["quiz"], {
   streak: 0,
   bestStreak: 0,
