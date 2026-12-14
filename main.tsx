@@ -1,11 +1,17 @@
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { QueryClient, QueryClientProvider, useQuery } from "@tanstack/react-query";
 import { StrictMode, useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { App } from "./App";
-import { supabase } from "./api";
+import { api, supabase } from "./api";
 import "./theme.css";
 
-const queryClient = new QueryClient();
+const queryClient = new QueryClient({
+  defaultOptions: {
+    queries: {
+      staleTime: 10_000,
+    },
+  },
+});
 
 const rootEl =
   document.querySelector<HTMLElement>("[data-generated-space-root]") ??
@@ -15,24 +21,37 @@ if (!rootEl) {
   throw new Error("missing root element");
 }
 
-if (window.self === window.top) {
-  const manifest = document.createElement("link");
-  manifest.rel = "manifest";
-  manifest.href = new URL("manifest.json", document.baseURI).href;
-  document.head.appendChild(manifest);
+function ReadyApp() {
+  const settings = useQuery({ queryKey: ["settings"], queryFn: () => api.getSettings() });
+  const entries = useQuery({ queryKey: ["entries"], queryFn: () => api.listEntries() });
+  const readings = useQuery({ queryKey: ["readings"], queryFn: () => api.listReadings() });
+  const shifts = useQuery({ queryKey: ["shifts"], queryFn: () => api.listShifts() });
+  const notices = useQuery({ queryKey: ["driftNotices"], queryFn: () => api.listDriftNotices() });
+  const sheets = useQuery({ queryKey: ["lockoutSheets"], queryFn: () => api.listLockoutSheets() });
+  const quiz = useQuery({ queryKey: ["quiz"], queryFn: () => api.getQuiz() });
 
-  const touchIcon = document.createElement("link");
-  touchIcon.rel = "apple-touch-icon";
-  touchIcon.href = new URL("apple-touch-icon.png", document.baseURI).href;
-  document.head.appendChild(touchIcon);
+  const loading =
+    settings.isLoading ||
+    entries.isLoading ||
+    readings.isLoading ||
+    shifts.isLoading ||
+    notices.isLoading ||
+    sheets.isLoading ||
+    quiz.isLoading;
 
-  if ("serviceWorker" in navigator && window.isSecureContext) {
-    window.addEventListener("load", () => {
-      navigator.serviceWorker
-        .register(new URL("service-worker.js", document.baseURI))
-        .catch(() => {});
-    });
+  if (loading) {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-[var(--bg)] text-[var(--text)]">
+        Hämtar driftdata…
+      </div>
+    );
   }
+
+  return (
+    <div className="hatch-space-root" data-hatch-space-root>
+      <App />
+    </div>
+  );
 }
 
 function AuthGate() {
@@ -127,11 +146,7 @@ function AuthGate() {
     );
   }
 
-  return (
-    <div className="hatch-space-root" data-hatch-space-root>
-      <App />
-    </div>
-  );
+  return <ReadyApp />;
 }
 
 createRoot(rootEl).render(
