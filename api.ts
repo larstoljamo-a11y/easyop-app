@@ -585,4 +585,11 @@ export const api = {
   },
   async generateQuizQuestion() {
     const pick = DEFAULT_QUIZ[Math.floor(Math.random() * DEFAULT_QUIZ.length)];
+        return { question: pick.question, options: pick.options, correctIndex: pick.correctIndex, explanation: pick.explanation };
+  },
+  async reportIssue() {
+    return { ok: true };
+  },
+};
+
 
