@@ -1,29 +1,20 @@
-import { spaceQueryClient } from "@hatch/space-sdk/client";
-import { QueryClientProvider } from "@tanstack/react-query";
-import { StrictMode } from "react";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { StrictMode, useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { App } from "./App";
+import { supabase } from "./api";
 import "./theme.css";
 
-const rootEl = document.querySelector<HTMLElement>("[data-generated-space-root]");
+const queryClient = new QueryClient();
+
+const rootEl =
+  document.querySelector<HTMLElement>("[data-generated-space-root]") ??
+  document.getElementById("root");
+
 if (!rootEl) {
-  throw new Error("missing generated space root element");
+  throw new Error("missing root element");
 }
 
-// If you edit this file: keep `<QueryClientProvider client={spaceQueryClient}>`
-// wrapping the app (every space shares the SDK's QueryClient), and keep
-// BOTH the `hatch-space-root` class AND the `data-hatch-space-root`
-// attribute on the outer div. The SDK styles select on
-// `.hatch-space-root[data-hatch-space-root]` to apply mobile safe-area
-// insets (notches, gesture bars, etc.), correct viewport sizing, and the
-// hosting header/chrome offsets — dropping either breaks layout silently.
-// PWA: koppla manifestet + hemskärmsikonen och registrera service
-// workern, så appen kan installeras på hemskärmen och öppnas i
-// helskärm. Länkarna läggs in här i stället för statiskt i
-// index.html, eftersom byggverktyget försöker baka in varje statisk
-// länk där och vägrar filer i public/. Bara när appen körs
-// fristående (egen flik/hemskärm) — inbäddad i en iframe ska inget
-// av det laddas, så värdappens laddning lämnas helt orörd.
 if (window.self === window.top) {
   const manifest = document.createElement("link");
   manifest.rel = "manifest";
@@ -32,32 +23,121 @@ if (window.self === window.top) {
 
   const touchIcon = document.createElement("link");
   touchIcon.rel = "apple-touch-icon";
-  touchIcon.href = new URL(
-    "icons/apple-touch-icon.png",
-    document.baseURI,
-  ).href;
+  touchIcon.href = new URL("apple-touch-icon.png", document.baseURI).href;
   document.head.appendChild(touchIcon);
 
-  // Service workern kräver https eller localhost; misslyckas
-  // registreringen kör appen vidare som vanligt.
   if ("serviceWorker" in navigator && window.isSecureContext) {
     window.addEventListener("load", () => {
       navigator.serviceWorker
         .register(new URL("service-worker.js", document.baseURI))
-        .catch(() => {
-          // Ingen service worker = ingen installation, men appen
-          // fungerar ändå i webbläsaren. Inget att visa användaren.
-        });
+        .catch(() => {});
     });
   }
 }
 
+function AuthGate() {
+  const [session, setSession] = useState<unknown>(undefined);
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [isSignUp, setIsSignUp] = useState(false);
+  const [error, setError] = useState("");
+  const [loading, setLoading] = useState(false);
+
+  useEffect(() => {
+    supabase.auth.getSession().then(({ data }) => setSession(data.session));
+    const { data: sub } = supabase.auth.onAuthStateChange((_e, s) =>
+      setSession(s),
+    );
+    return () => sub.subscription.unsubscribe();
+  }, []);
+
+  if (session === undefined) {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-[var(--bg)] text-[var(--text)]">
+        Laddar EasyOp…
+      </div>
+    );
+  }
+
+  if (!session) {
+    async function handleSubmit(e: React.FormEvent) {
+      e.preventDefault();
+      setError("");
+      setLoading(true);
+      const res = isSignUp
+        ? await supabase.auth.signUp({ email, password })
+        : await supabase.auth.signInWithPassword({ email, password });
+      setLoading(false);
+      if (res.error) setError(res.error.message);
+    }
+
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-[var(--bg)] px-4 text-[var(--text)]">
+        <form
+          onSubmit={handleSubmit}
+          className="w-full max-w-sm rounded-[var(--radius)] border border-[var(--border)] bg-[var(--surface)] p-6 shadow"
+        >
+          <h1 className="text-2xl font-bold">EasyOp</h1>
+          <p className="mt-1 text-sm text-[var(--dim)]">
+            {isSignUp
+              ? "Skapa testkonto (använd privat mejl + valfritt lösenord)"
+              : "Logga in för att dela NOx-kurva och driftnotiser live"}
+          </p>
+          <input
+            type="email"
+            required
+            placeholder="E-postadress"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            className="mt-4 w-full rounded-[var(--radius)] border border-[var(--border)] bg-[var(--bg)] px-3 py-2"
+          />
+          <input
+            type="password"
+            required
+            minLength={6}
+            placeholder="Lösenord (minst 6 tecken)"
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            className="mt-3 w-full rounded-[var(--radius)] border border-[var(--border)] bg-[var(--bg)] px-3 py-2"
+          />
+          {error && (
+            <p className="mt-2 text-sm font-medium text-[var(--bad)]">{error}</p>
+          )}
+          <button
+            type="submit"
+            disabled={loading}
+            className="mt-4 w-full rounded-[var(--radius)] bg-[var(--accent)] px-4 py-2.5 font-semibold text-[var(--on-accent)] disabled:opacity-50"
+          >
+            {loading ? "Vänta…" : isSignUp ? "Skapa konto" : "Logga in"}
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setIsSignUp(!isSignUp);
+              setError("");
+            }}
+            className="mt-3 w-full text-center text-sm text-[var(--dim)] underline"
+          >
+            {isSignUp
+              ? "Har du redan konto? Logga in"
+              : "Första gången? Skapa konto här"}
+          </button>
+        </form>
+      </div>
+    );
+  }
+
+  return (
+    <div className="hatch-space-root" data-hatch-space-root>
+      <App />
+    </div>
+  );
+}
+
 createRoot(rootEl).render(
   <StrictMode>
-    <QueryClientProvider client={spaceQueryClient}>
-      <div className="hatch-space-root" data-hatch-space-root>
-        <App />
-      </div>
+    <QueryClientProvider client={queryClient}>
+      <AuthGate />
     </QueryClientProvider>
   </StrictMode>,
 );
