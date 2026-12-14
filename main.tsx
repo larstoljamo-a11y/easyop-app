@@ -2,7 +2,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { StrictMode, useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { App } from "./App";
-import { supabase } from "./api";
+import { api, supabase } from "./api";
 import "./theme.css";
 
 const queryClient = new QueryClient({
@@ -13,44 +13,56 @@ const queryClient = new QueryClient({
   },
 });
 
-const OBJECT_KEYS = new Set(["quiz", "settings"]);
-
-queryClient.getQueryCache().subscribe((event) => {
-  if (event.type === "added") {
-    const key = String(event.query.queryKey[0] ?? "");
-    if (!OBJECT_KEYS.has(key) && event.query.state.data === undefined) {
-      event.query.setData([]);
-    }
-  }
-});
-
-queryClient.setQueryData(["quiz"], {
-  streak: 0,
-  bestStreak: 0,
-  totalPoints: 0,
-  correct: 0,
-  answered: 0,
-  questions: [],
-});
-queryClient.setQueryData(["settings"], {
-  myColor: null,
-  shiftTeam: null,
-  targetNox: 160,
-  photoBanMode: true,
-  baselineNox: null,
-  flueGasPerTds: 6000,
-  noxValueSekPerKg: 0,
-  showEconomy: true,
-  greenLogCount: 0,
-  headsUpCount: 0,
-});
-
 const rootEl =
   document.querySelector<HTMLElement>("[data-generated-space-root]") ??
   document.getElementById("root");
 
 if (!rootEl) {
   throw new Error("missing root element");
+}
+
+function BootApp() {
+  const [ready, setReady] = useState(false);
+
+  useEffect(() => {
+    let alive = true;
+    Promise.all([
+      api.listEntries().then((d) => queryClient.setQueryData(["entries"], d)),
+      api.listReadings().then((d) => queryClient.setQueryData(["readings"], d)),
+      api.listShifts().then((d) => queryClient.setQueryData(["shifts"], d)),
+      api.getSettings().then((d) => queryClient.setQueryData(["settings"], d)),
+      api.listDriftNotices().then((d) => {
+        queryClient.setQueryData(["driftNotices"], d);
+        queryClient.setQueryData(["notices"], d);
+      }),
+      api.listLockoutSheets().then((d) => {
+        queryClient.setQueryData(["lockoutSheets"], d);
+        queryClient.setQueryData(["sheets"], d);
+      }),
+      api.getQuiz().then((d) => queryClient.setQueryData(["quiz"], d)),
+    ])
+      .catch(() => {})
+      .finally(() => {
+        if (alive) setReady(true);
+      });
+    return () => {
+      alive = false;
+    };
+  }, []);
+
+  if (!ready) {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-[var(--bg)] text-[var(--text)]">
+        Laddar driftdata…
+      </div>
+    );
+  }
+
+  return (
+    <div className="hatch-space-root" data-hatch-space-root>
+      <App />
+    </div>
+  );
 }
 
 function AuthGate() {
@@ -145,11 +157,7 @@ function AuthGate() {
     );
   }
 
-  return (
-    <div className="hatch-space-root" data-hatch-space-root>
-      <App />
-    </div>
-  );
+  return <BootApp />;
 }
 
 createRoot(rootEl).render(
