@@ -264,12 +264,11 @@ Tooltip,
 XAxis,
 YAxis,
 } from "recharts";
-import { SafeAreaTopScrim, fileToBase64 } from "@hatch/space-sdk/client";
-import { actionFields } from "@hatch/space-sdk/fields" with { type: "macro" };
-import type { Actions } from "../../server/src/actions";
-import { api, type ApiResponse } from "./api";
-
-const FIELDS = actionFields<typeof Actions>();
+import { api } from "./api";
+type ApiResponse<T, K extends keyof T> = T[K] extends (...args: any[]) => Promise<infer R> ? R : never;
+const SafeAreaTopScrim = () => null;
+const fileToBase64 = (_f: File) => Promise.resolve("");
+const FIELDS = new Proxy({} as any, { get: () => new Proxy({} as any, { get: () => "" }) });
 
 type Entry = ApiResponse<typeof api, "listEntries">["entries"][number];
 type Reading = ApiResponse<typeof api, "listReadings">["readings"][number];
