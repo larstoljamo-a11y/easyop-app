@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="sv">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no" />
+    <meta name="color-scheme" content="light dark" />
+    <!-- PWA: mörkt tema, så appen kan läggas till på hemskärmen
+         och öppnas i helskärm utan webbläsarrader. Själva
+         manifestlänken och hemskärmsikonen läggs in av main.tsx
+         vid fristående körning: byggverktyget försöker baka in
+         varje statisk länk här och vägrar filer i public/, och
+         inbäddad i en annan app ska manifestet ändå inte laddas. -->
+    <meta name="theme-color" content="#0c1210" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <!-- Apple/iOS: helskärm från hemskärmen och mörk statusrad
+         (iOS läser inte manifestets ikoner; apple-touch-icon
+         läggs in av main.tsx, se ovan). -->
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="EasyOp" />
+    <!-- Empty inline icon: stops the browser fetching /favicon.ico, which
+         lives outside the space's routes and fails auth. -->
+    <link rel="icon" href="data:," />
+    <title>EasyOp</title>
+    <script src="./src/main.tsx" type="module"></script>
+  </head>
+  <body>
+    <div
+      data-generated-space-root=""
+    ></div>
+  </body>
+</html>

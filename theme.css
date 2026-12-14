@@ -1,0 +1,278 @@
+/* Web-font slot: uncomment the line below and put your font there. A web-font
+   @import must come before the Tailwind import — an @import placed after any
+   other rule is a build error, and it is reported against a line number in the
+   expanded Tailwind output, far past the end of this file, so the message
+   cannot point you at the mistake. */
+/* @import url('https://fonts.googleapis.com/css2?family=Your+Font:wght@400..700&display=swap'); */
+@import "tailwindcss";
+@import "tailwindcss-safe-area";
+
+@theme {
+  --text-xs: 12px;
+  --text-xs--line-height: 16px;
+  --text-sm: 14px;
+  --text-sm--line-height: 20px;
+  --text-base: 16px;
+  --text-base--line-height: 24px;
+  --text-lg: 18px;
+  --text-lg--line-height: 28px;
+  --text-xl: 20px;
+  --text-xl--line-height: 28px;
+  --text-2xl: 24px;
+  --text-2xl--line-height: 32px;
+  --text-3xl: 30px;
+  --text-3xl--line-height: 36px;
+  --text-4xl: 36px;
+  --text-4xl--line-height: 40px;
+  --text-5xl: 48px;
+  --text-5xl--line-height: 52px;
+}
+
+:root {
+  color-scheme: light dark;
+  --bg: #e9edea;
+  --surface: #f8faf8;
+  --text: #14201a;
+  --dim: #5c6f64;
+  --border: #cfd9d1;
+  --accent: #15803d;
+  --on-accent: #ffffff;
+  --good: #15803d;
+  --bad: #dc2626;
+  --warn: #b45309;
+  /* NOx curve colours: the operator's own stretch uses the colour he
+     picked on first use (blue until he picks; the app overrides this
+     token inline once a colour is saved). Op2's stretch — and the
+     shift start — is always white, in both modes. The curve itself is
+     drawn on a dark panel (--curve-bg) in both modes, like the process
+     screen it mirrors, so the white line stays visible in light mode
+     too; grid and tick colours belong to that panel. */
+  --curve-me: #2563eb;
+  --curve-other: #ffffff;
+  --curve-bg: #101613;
+  --curve-grid: #2c3831;
+  --curve-tick: #9fb3a8;
+  --radius: 12px;
+  --space-surface: var(--surface);
+  --space-surface-alt: var(--surface);
+  --space-muted: var(--dim);
+  --space-border: var(--border);
+  --space-accent: var(--accent);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #0c1210;
+    --surface: #161e1a;
+    --text: #e8f0ea;
+    --dim: #9fb3a8;
+    --border: #2a362e;
+    --accent: #4ade80;
+    --on-accent: #0c1210;
+    --good: #4ade80;
+    --bad: #f87171;
+    --warn: #fbbf24;
+    /* Op2 stays pure white here too; only the un-picked default for
+       the operator's own stretch is lightened on the dark surface. */
+    --curve-me: #60a5fa;
+    --curve-other: #ffffff;
+  }
+}
+
+/* Skifttoppen winner figure: the flag waves around the pole and the
+   figure bobs gently on its podium step. */
+@keyframes winner-flag-wave {
+  0%, 100% { transform: rotate(-2.5deg); }
+  50% { transform: rotate(3.5deg); }
+}
+@keyframes winner-bob {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-3px); }
+}
+.winner-flag {
+  animation: winner-flag-wave 1.6s ease-in-out infinite;
+}
+.winner-figure {
+  animation: winner-bob 2.4s ease-in-out infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .winner-flag, .winner-figure {
+    animation: none;
+  }
+}
+
+/* Celebrations — two short, cheerful micro-animations that never
+   take screen space for long (~2.5 s, removed by JS):
+   - .clover-piece / .glitter-piece: the four-leaf clover rain (with
+     a little green glitter) when a logged NOx value lands on or
+     under the mill's target. Each piece falls from above the screen
+     to below it, swaying and spinning; --sway and --spin are set
+     per piece inline.
+   - .safety-pop / .safety-flag / .safety-bob: the little operator
+     with hard hat and hi-vis vest waving his "Safety First!" flag
+     when all five Heads up! ticks are done. The flag waves around
+     the pole (transform-box: fill-box so the origin is the flag's
+     own left edge, where the pole is). */
+@keyframes clover-fall {
+  0% {
+    transform: translate3d(0, -10vh, 0) rotate(0deg);
+    opacity: 0;
+  }
+  10% {
+    opacity: 1;
+  }
+  35% {
+    transform: translate3d(var(--sway, 24px), 32vh, 0)
+      rotate(calc(var(--spin, 240deg) * 0.35));
+  }
+  65% {
+    transform: translate3d(calc(var(--sway, 24px) * -0.7), 68vh, 0)
+      rotate(calc(var(--spin, 240deg) * 0.7));
+    opacity: 1;
+  }
+  100% {
+    transform: translate3d(calc(var(--sway, 24px) * 0.4), 108vh, 0)
+      rotate(var(--spin, 240deg));
+    opacity: 0;
+  }
+}
+.clover-piece {
+  animation-name: clover-fall;
+  animation-timing-function: linear;
+  animation-fill-mode: both;
+  will-change: transform, opacity;
+}
+@keyframes glitter-fall {
+  0% {
+    transform: translate3d(0, -6vh, 0) scale(0.6) rotate(0deg);
+    opacity: 0;
+  }
+  15% {
+    opacity: 1;
+  }
+  50% {
+    transform: translate3d(var(--sway, 16px), 50vh, 0) scale(1.15)
+      rotate(120deg);
+    opacity: 0.55;
+  }
+  100% {
+    transform: translate3d(calc(var(--sway, 16px) * -0.5), 106vh, 0)
+      scale(0.7) rotate(240deg);
+    opacity: 0;
+  }
+}
+.glitter-piece {
+  animation-name: glitter-fall;
+  animation-timing-function: linear;
+  animation-fill-mode: both;
+  will-change: transform, opacity;
+}
+@keyframes celebration-fade {
+  0% {
+    opacity: 0;
+  }
+  8% {
+    opacity: 1;
+  }
+  82% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+.celebration-fade {
+  animation: celebration-fade 2.5s ease-out both;
+}
+@keyframes safety-pop {
+  0% {
+    transform: scale(0.6) translateY(24px);
+    opacity: 0;
+  }
+  14% {
+    transform: scale(1.06) translateY(0);
+    opacity: 1;
+  }
+  22% {
+    transform: scale(1) translateY(0);
+  }
+  84% {
+    transform: scale(1) translateY(0);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(0.92) translateY(10px);
+    opacity: 0;
+  }
+}
+.safety-pop {
+  animation: safety-pop 2.5s ease-out both;
+}
+@keyframes safety-flag-wave {
+  0%, 100% {
+    transform: rotate(-4deg) skewY(-2deg);
+  }
+  50% {
+    transform: rotate(5deg) skewY(3deg);
+  }
+}
+.safety-flag {
+  transform-box: fill-box;
+  transform-origin: 0% 50%;
+  animation: safety-flag-wave 0.55s ease-in-out infinite;
+}
+@keyframes safety-arm-wave {
+  0%, 100% {
+    transform: rotate(-6deg);
+  }
+  50% {
+    transform: rotate(10deg);
+  }
+}
+.safety-arm {
+  transform-box: fill-box;
+  transform-origin: 15% 90%;
+  animation: safety-arm-wave 0.55s ease-in-out infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  /* No falling, waving or popping: the clover celebration shows a
+     still cluster instead (the component checks the same media
+     query), and the Safety First operator simply stands there with
+     his flag until the overlay times out or is tapped away. */
+  .clover-piece, .glitter-piece, .safety-flag, .safety-arm {
+    animation: none;
+  }
+  .safety-pop {
+    animation: celebration-fade 2.5s ease-out both;
+  }
+}
+
+/* Phone tap targets: at least 32px tall. */
+@layer base {
+  button, [role="button"], select, summary, input:not([type="checkbox"], [type="radio"]) {
+    min-height: 2rem;
+  }
+}
+
+/* Bryt & lås print view: when the operator prints from the device,
+   only the filled-in sheet (.lockout-print) goes on paper — the app
+   behind it and the view's own buttons (.no-print) stay off it. */
+@media print {
+  body.printing-lockout * {
+    visibility: hidden;
+  }
+  body.printing-lockout .lockout-print,
+  body.printing-lockout .lockout-print * {
+    visibility: visible;
+  }
+  body.printing-lockout .lockout-print {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    margin: 0;
+    box-shadow: none;
+  }
+  body.printing-lockout .no-print {
+    display: none;
+  }
+}
