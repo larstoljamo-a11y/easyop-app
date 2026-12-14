@@ -5,8 +5,8 @@
   "version": "1.0.0",
   "type": "module",
   "scripts": {
-    "dev": "vite client",
-    "build": "vite build client"
+    "dev": "vite ",
+    "build": "vite build "
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.49.1",
