@@ -73,7 +73,8 @@ export const api = {
     const id = await uid();
     const { data, error } = await supabase.from("trim_entries").select("*").order("occurred_at", { ascending: false });
     if (error) throw error;
-    return (data ?? []).map((r: any) => ({
+   return { entries: (data ?? []).map((r: any) => ({
+
       ...r,
       operator: r.user_id === id ? "me" : "other",
       shiftTeam: r.shift_team,
