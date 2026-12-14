@@ -93,7 +93,9 @@ export const api = {
       oilActive: r.oil_active,
       occurredAt: r.occurred_at,
       createdAt: r.created_at,
-    }));
+        })) };
+
+
   },
 
   async addEntry(input: any) {
@@ -147,7 +149,8 @@ export const api = {
     const id = await uid();
     const { data, error } = await supabase.from("nox_readings").select("*").order("occurred_at", { ascending: true });
     if (error) throw error;
-    return (data ?? []).map((r: any) => ({
+        return { readings: (data ?? []).map((r: any) => ({
+
       ...r,
       operator: r.operator === "start" ? "start" : r.user_id === id ? "me" : "other",
       shiftTeam: r.shift_team,
@@ -165,7 +168,8 @@ export const api = {
       oilActive: r.oil_active,
       occurredAt: r.occurred_at,
       createdAt: r.created_at,
-    }));
+      })) };
+
   },
 
   async addReading(input: any) {
@@ -215,13 +219,15 @@ export const api = {
     const id = await uid();
     const { data, error } = await supabase.from("shifts").select("*").order("start_at", { ascending: false });
     if (error) throw error;
-    return (data ?? []).map((r: any) => ({
+      return { shifts: (data ?? []).map((r: any) => ({
+
       ...r,
       firstOperator: r.user_id === id ? r.first_operator : "other",
       shiftTeam: r.shift_team,
       startNox: r.start_nox,
       startAt: r.start_at,
-      createdAt: r.created_at,
+         })) };
+
     }));
   },
 
