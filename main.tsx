@@ -27,18 +27,12 @@ function BootApp() {
   useEffect(() => {
     let alive = true;
     Promise.all([
-      api.listEntries().then((d) => queryClient.setQueryData(["entries"], d)),
-      api.listReadings().then((d) => queryClient.setQueryData(["readings"], d)),
+      api.listEntries().then((d) => queryClient.setQueryData(["trim-entries"], d)),
+      api.listReadings().then((d) => queryClient.setQueryData(["nox-readings"], d)),
       api.listShifts().then((d) => queryClient.setQueryData(["shifts"], d)),
       api.getSettings().then((d) => queryClient.setQueryData(["settings"], d)),
-      api.listDriftNotices().then((d) => {
-        queryClient.setQueryData(["driftNotices"], d);
-        queryClient.setQueryData(["notices"], d);
-      }),
-      api.listLockoutSheets().then((d) => {
-        queryClient.setQueryData(["lockoutSheets"], d);
-        queryClient.setQueryData(["sheets"], d);
-      }),
+      api.listDriftNotices().then((d) => queryClient.setQueryData(["drift-notices"], d)),
+      api.listLockoutSheets().then((d) => queryClient.setQueryData(["lockout-sheets"], d)),
       api.getQuiz().then((d) => queryClient.setQueryData(["quiz"], d)),
     ])
       .catch(() => {})
