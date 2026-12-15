@@ -319,6 +319,7 @@ export const api = {
     if (error) console.error("setNoxTarget:", error);
     return this.getSettings();
   },
+  async setPhotoBanMode(input: { enabled: boolean }) {
 
     const id = await uid();
     await supabase.from("settings").upsert({ user_id: id, photo_ban_mode: input.enabled });
