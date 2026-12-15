@@ -422,17 +422,28 @@ export const api = {
 
   async addDriftNotice(input: any) {
     const id = await uid();
+    const rawShift = Array.isArray(input.shiftTeams)
+      ? input.shiftTeams.join(", ")
+      : (input.shiftTeam ?? input.shift_team ?? null);
     const { data, error } = await supabase.from("drift_notices").insert({
       user_id: id,
-      shift_team: input.shiftTeam ?? null,
-      position_number: input.positionNumber ?? null,
+      shift_team: rawShift,
+      position_number: input.positionNumber ?? input.position_number ?? null,
       description: input.description,
       category: input.category ?? "Panna / NOx",
       photo_paths: [],
     }).select().single();
     if (error) throw error;
-    return data;
+    const mapped = {
+      ...data,
+      isOwn: true,
+      shiftTeam: data.shift_team,
+      positionNumber: data.position_number,
+      photoPaths: data.photo_paths ?? [],
+    };
+    return { ...mapped, notice: mapped };
   },
+
 
   async resolveDriftNotice(input: { id: number }) {
     const { error } = await supabase.from("drift_notices").delete().eq("id", input.id);
