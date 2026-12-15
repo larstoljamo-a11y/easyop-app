@@ -252,13 +252,22 @@ export const api = {
     return { ok: true };
   },
 
-  async getSettings() {
+   async getSettings() {
     const id = await uid();
-    let { data } = await supabase.from("settings").select("*").eq("user_id", id).maybeSingle();
+    let { data } = await supabase
+      .from("settings")
+      .select("*")
+      .eq("user_id", id)
+      .maybeSingle();
     if (!data) {
-      const inserted = await supabase.from("settings").insert({ user_id: id, target_nox: 160, photo_ban_mode: true }).select().single();
+      const inserted = await supabase
+        .from("settings")
+        .insert({ user_id: id, target_nox: 160 })
+        .select("*")
+        .single();
       data = inserted.data;
     }
+
     return {
       myColor: data?.my_color ?? null,
       shiftTeam: data?.shift_team ?? null,
