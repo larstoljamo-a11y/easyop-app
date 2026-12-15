@@ -581,15 +581,17 @@ export const api = {
       correctIndex: q.correctIndex ?? q.correct_index ?? 0,
       correct_index: q.correct_index ?? q.correctIndex ?? 0,
     }));
-    return {
+      return {
       streak: st?.streak ?? 0,
       bestStreak: st?.best_streak ?? 0,
       totalPoints: st?.total_points ?? 0,
       correct: st?.correct ?? 0,
       answered: st?.answered ?? 0,
+      best_streak: st?.best_streak ?? 0,
+      total_points: st?.total_points ?? 0,
       questions: allQuestions,
-     
     };
+
   },
 
 
