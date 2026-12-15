@@ -441,7 +441,7 @@ export const api = {
     }).select().single();
 
       photo_paths: [],
-    }).select().single();
+   
     if (error) throw error;
     const mapped = {
       ...data,
