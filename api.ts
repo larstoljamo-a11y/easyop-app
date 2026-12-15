@@ -268,18 +268,21 @@ export const api = {
       data = inserted.data;
     }
 
+    const targetVal = data?.target_nox != null ? Number(data.target_nox) : 160;
     return {
       myColor: data?.my_color ?? null,
       shiftTeam: data?.shift_team ?? null,
-      targetNox: data?.target_nox ?? 160,
+      targetNox: targetVal,
+      noxTarget: targetVal,
       photoBanMode: data?.photo_ban_mode ?? true,
-      baselineNox: data?.baseline_nox ?? null,
-      flueGasPerTds: data?.flue_gas_per_tds ?? 6000,
-      noxValueSekPerKg: data?.nox_value_sek_per_kg ?? 0,
+      baselineNox: data?.baseline_nox != null ? Number(data.baseline_nox) : null,
+      flueGasPerTds: data?.flue_gas_per_tds != null ? Number(data.flue_gas_per_tds) : 6000,
+      noxValueSekPerKg: data?.nox_value_sek_per_kg != null ? Number(data.nox_value_sek_per_kg) : 0,
       showEconomy: data?.show_economy ?? true,
       greenLogCount: data?.green_log_count ?? 0,
       headsUpCount: data?.heads_up_count ?? 0,
     };
+
   },
 
     async saveOnboarding(input: any) {
