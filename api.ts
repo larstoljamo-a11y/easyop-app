@@ -24,6 +24,10 @@ const DEFAULT_QUIZ = [
       "För lågt matarpumpstryck",
     ],
     correctIndex: 0,
+        explanation: "Termisk NOx bildas när temperaturen överstiger ca 1 300 °C och det finns gott om syre (O₂) i zonen.",
+    source: "built-in" as const,
+  },
+
      {
     id: 2,
     question: "Vad menas med carryover i en sodapanna?",
