@@ -273,54 +273,53 @@ export const api = {
     };
   },
 
-     async saveOnboarding(input: any) {
+    async saveOnboarding(input: any) {
     const id = await uid();
-    const { error } = await supabase.from("settings").upsert(
-      {
-        user_id: id,
+    await this.getSettings();
+    const { error } = await supabase
+      .from("settings")
+      .update({
         my_color: input.myColor ?? input.color ?? null,
         shift_team: input.shiftTeam ?? input.team ?? null,
-        target_nox: input.targetNox ?? input.noxTarget ?? input.target ?? 160,
-      },
-      { onConflict: "user_id" },
-    );
+        target_nox: Number(input.targetNox ?? input.noxTarget ?? input.target ?? 160),
+      })
+      .eq("user_id", id);
     if (error) console.error("saveOnboarding:", error);
     return this.getSettings();
   },
 
   async setMyColor(input: any) {
     const id = await uid();
+    await this.getSettings();
     await supabase
       .from("settings")
-      .upsert(
-        { user_id: id, my_color: input.color ?? input.myColor },
-        { onConflict: "user_id" },
-      );
+      .update({ my_color: input.color ?? input.myColor })
+      .eq("user_id", id);
     return this.getSettings();
   },
 
   async setShiftTeam(input: any) {
     const id = await uid();
+    await this.getSettings();
     await supabase
       .from("settings")
-      .upsert(
-        { user_id: id, shift_team: input.shiftTeam ?? input.team ?? null },
-        { onConflict: "user_id" },
-      );
+      .update({ shift_team: input.shiftTeam ?? input.team ?? null })
+      .eq("user_id", id);
     return this.getSettings();
   },
 
   async setNoxTarget(input: any) {
     const id = await uid();
-    const val = input.targetNox ?? input.noxTarget ?? input.target ?? 160;
+    await this.getSettings();
+    const val = Number(input.targetNox ?? input.noxTarget ?? input.target ?? 160);
     const { error } = await supabase
       .from("settings")
-      .upsert({ user_id: id, target_nox: val }, { onConflict: "user_id" });
+      .update({ target_nox: val })
+      .eq("user_id", id);
     if (error) console.error("setNoxTarget:", error);
     return this.getSettings();
   },
 
-  async setPhotoBanMode(input: { enabled: boolean }) {
     const id = await uid();
     await supabase.from("settings").upsert({ user_id: id, photo_ban_mode: input.enabled });
     return this.getSettings();
