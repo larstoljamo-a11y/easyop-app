@@ -456,14 +456,15 @@ export const api = {
     
    
     if (error) throw error;
-         photo_urls: data.photo_urls ?? [],
+      
 
       ...data,
       isOwn: true,
       shiftTeam: data.shift_team,
       positionNumber: data.position_number,
       photoPaths: data.photo_paths ?? [],
-            photo_urls: [],
+                photo_urls: data.photo_urls ?? [],
+
 
     };
     return { ...mapped, notice: mapped };
