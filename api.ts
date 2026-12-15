@@ -596,7 +596,7 @@ export const api = {
       questions: allQuestions,
     };
 
-
+},
 
 
   async recordQuizAnswer(input: { correct: boolean }) {
