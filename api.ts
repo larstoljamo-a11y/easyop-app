@@ -42,11 +42,7 @@ const DEFAULT_QUIZ = [
     source: "built-in" as const,
   },
 
-    ],
-    correctIndex: 1,
-    explanation: "En plötslig tryckstöt (puff) kan kasta ut het smälta eller lågor ur luckan – stå snett vid sidan och bär full skyddsutrustning.",
-    source: "built-in" as const,
-  },
+
   {
     id: 3,
     question: "Vad händer ofta med CO (kolmonoxid) om man stryper luften för hårt för att pressa ner NOx?",
