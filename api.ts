@@ -273,40 +273,49 @@ export const api = {
     };
   },
 
-  async saveOnboarding(input: any) {
+   async saveOnboarding(input: any) {
     const id = await uid();
-    const { error } = await supabase.from("settings").upsert({
-      user_id: id,
-      my_color: input.myColor ?? input.color ?? null,
-      shift_team: input.shiftTeam ?? null,
-      target_nox: input.targetNox ?? 160,
-    });
+    const { error } = await supabase.from("settings").upsert(
+      {
+        user_id: id,
+        my_color: input.myColor ?? input.color ?? null,
+        shift_team: input.shiftTeam ?? null,
+        target_nox: input.targetNox ?? 160,
+      },
+      { onConflict: "user_id" },
+    );
     if (error) throw error;
     return this.getSettings();
   },
 
   async setMyColor(input: { color: string }) {
     const id = await uid();
-    await supabase.from("settings").upsert({ user_id: id, my_color: input.color });
+    await supabase
+      .from("settings")
+      .upsert({ user_id: id, my_color: input.color }, { onConflict: "user_id" });
     return this.getSettings();
   },
 
   async setShiftTeam(input: { shiftTeam: string }) {
     const id = await uid();
-    await supabase.from("settings").upsert({ user_id: id, shift_team: input.shiftTeam });
+    await supabase
+      .from("settings")
+      .upsert({ user_id: id, shift_team: input.shiftTeam }, { onConflict: "user_id" });
     return this.getSettings();
   },
 
   async setNoxTarget(input: { targetNox: number | null }) {
     const id = await uid();
-    const { error } = await supabase.from("settings").upsert({
-      user_id: id,
-      target_nox: input.targetNox ?? 160,
-    });
+    const { error } = await supabase.from("settings").upsert(
+      {
+        user_id: id,
+        target_nox: input.targetNox ?? 160,
+      },
+      { onConflict: "user_id" },
+    );
     if (error) throw error;
     return this.getSettings();
   },
-
 
   async setPhotoBanMode(input: { enabled: boolean }) {
     const id = await uid();
