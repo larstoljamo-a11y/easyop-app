@@ -272,8 +272,22 @@ export const api = {
     return {
       myColor: data?.my_color ?? null,
       shiftTeam: data?.shift_team ?? null,
+          const targetVal = data?.target_nox != null ? Number(data.target_nox) : 160;
+    return {
+      ...data,
+      my_color: data?.my_color ?? null,
+      shift_team: data?.shift_team ?? null,
+      target_nox: targetVal,
+      photo_ban_mode: data?.photo_ban_mode ?? true,
+      baseline_nox: data?.baseline_nox != null ? Number(data.baseline_nox) : null,
+      flue_gas_per_tds: data?.flue_gas_per_tds != null ? Number(data.flue_gas_per_tds) : 6000,
+      nox_value_sek_per_kg: data?.nox_value_sek_per_kg != null ? Number(data.nox_value_sek_per_kg) : 0,
+      show_economy: data?.show_economy ?? true,
+      green_log_count: data?.green_log_count ?? 0,
+      heads_up_count: data?.heads_up_count ?? 0,
+      myColor: data?.my_color ?? null,
+      shiftTeam: data?.shift_team ?? null,
       targetNox: targetVal,
-      noxTarget: targetVal,
       photoBanMode: data?.photo_ban_mode ?? true,
       baselineNox: data?.baseline_nox != null ? Number(data.baseline_nox) : null,
       flueGasPerTds: data?.flue_gas_per_tds != null ? Number(data.flue_gas_per_tds) : 6000,
