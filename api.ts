@@ -24,17 +24,20 @@ const DEFAULT_QUIZ = [
       "För lågt matarpumpstryck",
     ],
     correctIndex: 0,
-    explanation: "Termisk NOx bildas när temperaturen överstiger ca 1 300 °C och det finns gott om syre (O₂) i zonen.",
+     {
+    id: 2,
+    question: "Vad menas med carryover i en sodapanna?",
+    options: [
+      "Att smälta rinner över kanten vid smältrännorna",
+      "Att oförbrända lutpartiklar och aska följer med uppåt och riskerar att sätta igen överhettarna",
+      "Att tertiärluften tar över lufttillförseln från primärluften",
+      "Att matarvatten förs över från ångdomen till sotblåsarna",
+    ],
+    correctIndex: 1,
+    explanation: "Carryover innebär att oförbrända eller delvis förbrända lutpartiklar och kondenserad aska rycks med av rökgaserna upp i pannan, vilket bygger beläggningar och riskerar att sätta igen överhettarna.",
     source: "built-in" as const,
   },
-  {
-    id: 2,
-    question: "Vilken viktig skyddsregel gäller vid kontroll av smältbädd eller lutspridare genom en lucka i sodapannan?",
-    options: [
-      "Öppna alltid två luckor mitt emot varandra samtidigt",
-      "Stå aldrig rakt framför luckan och använd alltid komplett ansikts- och värmeskydd",
-      "Spola alltid med kallvatten in genom luckan före titt",
-      "Stäng av rökgasfläkten helt under inspektionen",
+
     ],
     correctIndex: 1,
     explanation: "En plötslig tryckstöt (puff) kan kasta ut het smälta eller lågor ur luckan – stå snett vid sidan och bär full skyddsutrustning.",
