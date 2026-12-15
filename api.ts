@@ -457,6 +457,7 @@ export const api = {
    
     if (error) throw error;
       
+    const mapped = {
 
       ...data,
       isOwn: true,
