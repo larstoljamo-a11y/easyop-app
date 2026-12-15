@@ -4640,7 +4640,8 @@ function DriftNoticesSection({
     setFPosition("");
     setFDescription("");
     setFCategory("Övrig drift");
-    setFTeam(myTeam);
+       setFTeams(myTeam ? [myTeam] : []);
+
     revokeFPhotos(fPhotos);
     setFPhotos([]);
     setFormError("");
@@ -4754,7 +4755,7 @@ function DriftNoticesSection({
       shiftTeam: fTeams.length > 0 ? fTeams.join(", ") : null,
 
       category: fCategory,
-      shiftTeam: fTeam,
+     
       // In fotoförbud-läge a notice is saved as pure text, even
       // if photos were attached before the mode was turned on.
       photos: photoBanMode
