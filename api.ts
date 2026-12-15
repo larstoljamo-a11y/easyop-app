@@ -435,7 +435,15 @@ export const api = {
       user_id: id,
       shift_team: rawShift ? String(rawShift) : null,
       position_number: getVal("positionNumber", "position_number") ? String(getVal("positionNumber", "position_number")) : null,
-      description: String(getVal("description", "text") ?? "") || "Driftnotis",
+           description: String(
+        getVal("description", "text") ??
+        getVal("body", "note") ??
+        getVal("content", "message") ??
+        Object.entries(input instanceof FormData ? Object.fromEntries(input.entries()) : input)
+          .find(([k, v]) => typeof v === "string" && v.trim() && !["positionNumber", "position_number", "shiftTeam", "shift_team", "category"].includes(k))?.[1] ??
+        ""
+      ) || "Driftnotis",
+
       category: String(getVal("category") ?? "Panna / NOx"),
       photo_paths: [],
     }).select().single();
