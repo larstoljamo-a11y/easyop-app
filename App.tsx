@@ -4921,9 +4921,9 @@ function DriftNoticesSection({
               </button>
             )}
           </div>
-              )}
+           
             </div>
-            ))}
+          ))}
 
             {!photoBanMode && (
 
