@@ -4566,7 +4566,8 @@ function DriftNoticesSection({
   const [fPosition, setFPosition] = useState("");
   const [fDescription, setFDescription] = useState("");
   const [fCategory, setFCategory] = useState<DriftCategory>("Övrig drift");
-  const [fTeam, setFTeam] = useState<ShiftTeam | null>(null);
+   const [fTeams, setFTeams] = useState<string[]>([]);
+
   const [fPhotos, setFPhotos] = useState<PhotoPayload[]>([]);
   const [photoBusy, setPhotoBusy] = useState(false);
   const [formError, setFormError] = useState("");
@@ -4612,7 +4613,8 @@ function DriftNoticesSection({
       setFormOpen(false);
       setFPosition("");
       setFDescription("");
-      setFCategory("Övrig drift");
+           setFTeams([]);
+
       setFTeam(null);
       revokeFPhotos(fPhotos);
       setFPhotos([]);
@@ -4748,7 +4750,9 @@ function DriftNoticesSection({
     setFormError("");
     addNotice.mutate({
       positionNumber: fPosition.trim() === "" ? null : fPosition.trim(),
-      description,
+           shiftTeams: fTeams,
+      shiftTeam: fTeams.length > 0 ? fTeams.join(", ") : null,
+
       category: fCategory,
       shiftTeam: fTeam,
       // In fotoförbud-läge a notice is saved as pure text, even
@@ -4874,19 +4878,42 @@ function DriftNoticesSection({
                 >
                   {cat}
                 </button>
-              ))}
+                       <div className="mt-4">
+              <span className={labelClsLocal}>Skiftlag (välj ett eller flera)</span>
+              <div className="mt-1 flex flex-wrap gap-2">
+                {["Skift 1", "Skift 2", "Skift 3", "Skift 4", "Skift 5"].map((team) => {
+                  const active = fTeams.includes(team);
+                  return (
+                    <button
+                      key={team}
+                      type="button"
+                      onClick={() =>
+                        setFTeams((prev) =>
+                          prev.includes(team) ? prev.filter((t) => t !== team) : [...prev, team]
+                        )
+                      }
+                      className={`rounded-[var(--radius)] border px-3 py-2 text-sm font-medium ${
+                        active
+                          ? "border-[var(--accent)] bg-[var(--accent)] text-[var(--on-accent)]"
+                          : "border-[var(--border)] bg-[var(--bg)] text-[var(--fg)]"
+                      }`}
+                    >
+                      {team}
+                    </button>
+                  );
+                })}
+              </div>
+              {fTeams.length > 0 && (
+                <button
+                  type="button"
+                  onClick={() => setFTeams([])}
+                  className="mt-2 text-sm font-medium text-[var(--dim)] underline"
+                >
+                  Rensa skiftlag ({fTeams.join(", ")})
+                </button>
+              )}
             </div>
-          </div>
 
-          <div className="mt-4">
-            <span className={labelClsLocal}>Skiftlag</span>
-            <TeamPicker value={fTeam} onPick={(team) => setFTeam(team)} />
-            {fTeam != null && (
-              <button
-                type="button"
-                onClick={() => setFTeam(null)}
-                className="mt-2 text-sm font-medium text-[var(--dim)] underline"
-              >
                 Inget skiftlag
               </button>
             )}
