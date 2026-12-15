@@ -273,47 +273,50 @@ export const api = {
     };
   },
 
-   async saveOnboarding(input: any) {
+     async saveOnboarding(input: any) {
     const id = await uid();
     const { error } = await supabase.from("settings").upsert(
       {
         user_id: id,
         my_color: input.myColor ?? input.color ?? null,
-        shift_team: input.shiftTeam ?? null,
-        target_nox: input.targetNox ?? 160,
+        shift_team: input.shiftTeam ?? input.team ?? null,
+        target_nox: input.targetNox ?? input.noxTarget ?? input.target ?? 160,
       },
       { onConflict: "user_id" },
     );
-    if (error) throw error;
+    if (error) console.error("saveOnboarding:", error);
     return this.getSettings();
   },
 
-  async setMyColor(input: { color: string }) {
+  async setMyColor(input: any) {
     const id = await uid();
     await supabase
       .from("settings")
-      .upsert({ user_id: id, my_color: input.color }, { onConflict: "user_id" });
+      .upsert(
+        { user_id: id, my_color: input.color ?? input.myColor },
+        { onConflict: "user_id" },
+      );
     return this.getSettings();
   },
 
-  async setShiftTeam(input: { shiftTeam: string }) {
+  async setShiftTeam(input: any) {
     const id = await uid();
     await supabase
       .from("settings")
-      .upsert({ user_id: id, shift_team: input.shiftTeam }, { onConflict: "user_id" });
+      .upsert(
+        { user_id: id, shift_team: input.shiftTeam ?? input.team ?? null },
+        { onConflict: "user_id" },
+      );
     return this.getSettings();
   },
 
-  async setNoxTarget(input: { targetNox: number | null }) {
+  async setNoxTarget(input: any) {
     const id = await uid();
-    const { error } = await supabase.from("settings").upsert(
-      {
-        user_id: id,
-        target_nox: input.targetNox ?? 160,
-      },
-      { onConflict: "user_id" },
-    );
-    if (error) throw error;
+    const val = input.targetNox ?? input.noxTarget ?? input.target ?? 160;
+    const { error } = await supabase
+      .from("settings")
+      .upsert({ user_id: id, target_nox: val }, { onConflict: "user_id" });
+    if (error) console.error("setNoxTarget:", error);
     return this.getSettings();
   },
 
