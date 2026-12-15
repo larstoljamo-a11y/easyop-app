@@ -585,8 +585,11 @@ export const api = {
       correct: st?.correct ?? 0,
       answered: st?.answered ?? 0,
       questions: allQuestions,
-
+     
+    };
   },
+
+
 
   async recordQuizAnswer(input: { correct: boolean }) {
     const id = await uid();
