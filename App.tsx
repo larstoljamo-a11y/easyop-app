@@ -4917,16 +4917,6 @@ function DriftNoticesSection({
               )}
             </div>
 
-                Inget skiftlag
-              </button>
-            )}
-          </div>
-           
-            </div>
-          ))}
-
-            {!photoBanMode && (
-
           {!photoBanMode && (
           <div className="mt-4">
             <span className={labelClsLocal}>
