@@ -268,7 +268,7 @@ export const api = {
       data = inserted.data;
     }
 
-    const targetVal = data?.target_nox != null ? Number(data.target_nox) : 160;
+    
   
           const targetVal = data?.target_nox != null ? Number(data.target_nox) : 160;
     return {
