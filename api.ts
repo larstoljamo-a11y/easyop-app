@@ -415,9 +415,11 @@ export const api = {
       shiftTeam: r.shift_team,
       positionNumber: r.position_number,
       photoPaths: r.photo_paths ?? [],
+       photo_urls: r.photo_urls ?? [],
+
       })) };
 
-;
+
   },
 
   async addDriftNotice(input: any) {
@@ -440,6 +442,8 @@ export const api = {
       shiftTeam: data.shift_team,
       positionNumber: data.position_number,
       photoPaths: data.photo_paths ?? [],
+            photo_urls: [],
+
     };
     return { ...mapped, notice: mapped };
   },
