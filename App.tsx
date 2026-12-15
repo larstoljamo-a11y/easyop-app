@@ -4615,7 +4615,7 @@ function DriftNoticesSection({
       setFDescription("");
            setFTeams([]);
 
-      setFTeam(null);
+     
       revokeFPhotos(fPhotos);
       setFPhotos([]);
       setFormError("");
