@@ -269,9 +269,7 @@ export const api = {
     }
 
     const targetVal = data?.target_nox != null ? Number(data.target_nox) : 160;
-    return {
-      myColor: data?.my_color ?? null,
-      shiftTeam: data?.shift_team ?? null,
+  
           const targetVal = data?.target_nox != null ? Number(data.target_nox) : 160;
     return {
       ...data,
