@@ -568,9 +568,15 @@ export const api = {
       dbId: q.id,
       question: q.question,
       options: q.options,
-      correctIndex: q.correct_index,
+           correctIndex: q.correct_index,
+      correct_index: q.correct_index,
       explanation: q.explanation,
       source: "user" as const,
+    }));
+    const allQuestions = [...custom, ...DEFAULT_QUIZ].map((q: any) => ({
+      ...q,
+      correctIndex: q.correctIndex ?? q.correct_index ?? 0,
+      correct_index: q.correct_index ?? q.correctIndex ?? 0,
     }));
     return {
       streak: st?.streak ?? 0,
@@ -578,8 +584,8 @@ export const api = {
       totalPoints: st?.total_points ?? 0,
       correct: st?.correct ?? 0,
       answered: st?.answered ?? 0,
-      questions: [...custom, ...DEFAULT_QUIZ],
-    };
+      questions: allQuestions,
+
   },
 
   async recordQuizAnswer(input: { correct: boolean }) {
