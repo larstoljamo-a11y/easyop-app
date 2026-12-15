@@ -424,15 +424,22 @@ export const api = {
 
   async addDriftNotice(input: any) {
     const id = await uid();
+        const getVal = (k1: string, k2?: string) =>
+      input instanceof FormData
+        ? (input.get(k1) ?? (k2 ? input.get(k2) : null))
+        : (input[k1] ?? (k2 ? input[k2] : null));
     const rawShift = Array.isArray(input.shiftTeams)
       ? input.shiftTeams.join(", ")
-      : (input.shiftTeam ?? input.shift_team ?? null);
+      : (getVal("shiftTeam", "shift_team") ?? null);
     const { data, error } = await supabase.from("drift_notices").insert({
       user_id: id,
-      shift_team: rawShift,
-      position_number: input.positionNumber ?? input.position_number ?? null,
-      description: input.description,
-      category: input.category ?? "Panna / NOx",
+      shift_team: rawShift ? String(rawShift) : null,
+      position_number: getVal("positionNumber", "position_number") ? String(getVal("positionNumber", "position_number")) : null,
+      description: String(getVal("description", "text") ?? "") || "Driftnotis",
+      category: String(getVal("category") ?? "Panna / NOx"),
+      photo_paths: [],
+    }).select().single();
+
       photo_paths: [],
     }).select().single();
     if (error) throw error;
