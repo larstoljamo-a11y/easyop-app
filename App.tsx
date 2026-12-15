@@ -4878,7 +4878,10 @@ function DriftNoticesSection({
                 >
                   {cat}
                 </button>
-                       <div className="mt-4">
+                                      ))}
+              </div>
+            </div>
+ <div className="mt-4">
               <span className={labelClsLocal}>Skiftlag (välj ett eller flera)</span>
               <div className="mt-1 flex flex-wrap gap-2">
                 {["Skift 1", "Skift 2", "Skift 3", "Skift 4", "Skift 5"].map((team) => {
