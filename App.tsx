@@ -4753,6 +4753,7 @@ function DriftNoticesSection({
       positionNumber: fPosition.trim() === "" ? null : fPosition.trim(),
            shiftTeams: fTeams,
       shiftTeam: fTeams.length > 0 ? fTeams.join(", ") : null,
+      description: fDescription.trim(),
 
       category: fCategory,
      
