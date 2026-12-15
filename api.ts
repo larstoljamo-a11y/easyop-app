@@ -444,13 +444,20 @@ export const api = {
 
 
       category: String(getVal("category") ?? "Panna / NOx"),
-      photo_paths: [],
+          photo_paths: [],
+      photo_urls: Array.isArray(input?.photos)
+        ? input.photos
+            .map((p: any) => p?.dataUrl || (p?.dataBase64 ? `data:${p.mimeType || "image/jpeg"};base64,${p.dataBase64}` : null))
+            .filter(Boolean)
+        : [],
+
     }).select().single();
 
     
    
     if (error) throw error;
-    const mapped = {
+         photo_urls: data.photo_urls ?? [],
+
       ...data,
       isOwn: true,
       shiftTeam: data.shift_team,
