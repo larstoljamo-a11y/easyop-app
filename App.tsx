@@ -2953,8 +2953,9 @@ function MiljoSettingsForm({ settings }: { settings: MiljoSettings }) {
   const numText = (v: number | null) =>
     v != null ? String(v).replace(".", ",") : "";
   const [fBaseline, setFBaseline] = useState(() =>
-    numText(settings.baselineNox),
+    numText(settings.baselineNox ?? MILJO_DEFAULT_BASELINE),
   );
+
   const [fFlueGas, setFFlueGas] = useState(() =>
     numText(settings.flueGasPerTds),
   );
