@@ -2394,24 +2394,28 @@ function CurveSection({
     all.sort((a, b) => a.t - b.t || a.value - b.value);
 
     const { from, to } = historyWindow(range, latestShift?.start_at ?? null);
-    const filtered = all.filter((p) => p.t >= from && p.t <= to);
-    const inWindow = shifts.filter((s) => {
-      const timing = shiftTiming(s.start_at);
-      return timing.end.getTime() >= from && timing.start.getTime() <= to;
-    });
-    let dMin = filtered.length ? filtered[0]!.t : from;
-    let dMax = filtered.length ? filtered[filtered.length - 1]!.t : to;
+    let dMin = from;
+    let dMax = to;
     if (range === "shift" && latestShift) {
       const timing = shiftTiming(latestShift.start_at);
       dMin = timing.start.getTime();
       dMax = timing.end.getTime();
     }
-
+    const filtered = all.filter((p) => p.t >= dMin && p.t <= dMax);
+    const inWindow = shifts.filter((s) => {
+      const timing = shiftTiming(s.start_at);
+      return timing.end.getTime() >= dMin && timing.start.getTime() <= dMax;
+    });
+    if (filtered.length && range !== "shift") {
+      dMin = filtered[0]!.t;
+      dMax = filtered[filtered.length - 1]!.t;
+    }
     if (dMax - dMin < 3600_000) {
       dMin -= 1800_000;
       dMax += 1800_000;
     }
     return { points: filtered, windowShifts: inWindow, domain: [dMin, dMax] as [number, number] };
+
   }, [entries, readings, shifts, range, unit, latestShift]);
 
   // Rows for the two coloured lines: "me" is blue, everything else
