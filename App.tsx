@@ -5213,6 +5213,24 @@ function DriftNoticesSection({
                       >
                         Dela / skicka till kollega
                       </button>
+                                        {!photoBanMode && notice.photo_urls.length > 0 && (
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setLightbox({
+                          url: notice.photo_urls[0],
+                          label:
+                            notice.position_number ?? notice.description,
+                        })
+                      }
+                      className="rounded-[var(--radius)] bg-[var(--good)] px-4 py-2 font-semibold text-white"
+                    >
+                      {notice.photo_urls.length > 1
+                        ? `Bilder (${notice.photo_urls.length})`
+                        : "Bild"}
+                    </button>
+                  )}
+
                     </div>
                   )}
 
