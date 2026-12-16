@@ -10872,29 +10872,45 @@ export function App() {
             className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-1 rounded-[var(--radius)] border border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-sm"
           >
             <span className="font-medium text-[var(--dim)]">Senaste</span>
-            {latestReading ? (
-              <>
-                <span className="font-mono font-semibold tabular-nums">
-                  NOx {fmtNum(latestReading.nox_value)} {latestReading.unit}
-                </span>
-                <span>
-                  <OperatorSwatch op={latestReading.operator} />
-                  <span className="font-medium">
-                    {operatorLabel(latestReading.operator)}
-                  </span>
-                </span>
-                {latestReading.oil_active ? (
-                  <span className="font-medium text-[var(--warn)]">
-                    Olja på pannan
-                  </span>
-                ) : null}
-                <span className="ml-auto text-[var(--dim)]">
-                  {fmtWhen(latestReading.occurred_at)}
-                </span>
-              </>
-            ) : latestLog ? (
-              <span className="font-medium">{latestLog.label}</span>
-            ) : null}
+                           {(() => {
+                  const rTime = latestReading ? new Date(latestReading.occurred_at).getTime() : -1;
+                  const lTime = latestLog ? new Date(latestLog.occurred_at).getTime() : -1;
+                  if (latestReading && rTime >= lTime) {
+                    return (
+                      <>
+                        <span className="font-mono font-semibold tabular-nums">
+                          NOx {fmtNum(latestReading.nox_value)} {latestReading.unit}
+                        </span>
+                        <span>
+                          <OperatorSwatch op={latestReading.operator} />
+                          <span className="font-medium">
+                            {operatorLabel(latestReading.operator)}
+                          </span>
+                        </span>
+                        {latestReading.oil_active ? (
+                          <span className="font-medium text-[var(--warn)]">
+                            Olja på pannan
+                          </span>
+                        ) : null}
+                        <span className="ml-auto text-[var(--dim)]">
+                          {fmtWhen(latestReading.occurred_at)}
+                        </span>
+                      </>
+                    );
+                  }
+                  if (latestLog) {
+                    return (
+                      <>
+                        <span className="font-medium">{latestLog.label}</span>
+                        <span className="ml-auto text-[var(--dim)]">
+                          {fmtWhen(latestLog.occurred_at)}
+                        </span>
+                      </>
+                    );
+                  }
+                  return null;
+                })()}
+
             {entriesQuery.isSuccess &&
               latestLog &&
               (confirmDeleteLatestKey ===
