@@ -4842,12 +4842,13 @@ function DriftNoticesSection({
           {photoBanMode
             ? "Fotoförbud-läge är på, så notiserna är ren text utan foton."
             : "Upp till tre foton per notis sparas i högst 7 dagar."}{" "}
-          När objektet är återställt trycker du ”Återställd” –
-          då tas hela notisen bort direkt, text, positionsnummer och
-          foto, så bara aktiva notiser syns i listan. En ny notis
-          markeras med ”Ny” och fliken Driftnotis i menyn lyser grönt
-          tills du trycker ”OK (läst)” på notisen – den ligger ändå
-          kvar som aktiv tills den markeras som återställd. Med ”Dela
+                  När objektet är återställt trycker du "Återställd" och bekräftar –
+            då tas hela notisen bort (text, positionsnummer och foto),
+            så bara aktiva notiser syns i listan. En ny notis
+            markeras med "Ny" och visar en sifferbricka på Driftnotis i menyn
+            tills du trycker "OK (läst)" på notisen – den ligger ändå
+            kvar som aktiv tills den markeras som återställd. Med "Dela
+
           / skicka till kollega”
           på en notis får du en färdig text att skicka som meddelande
           till en kollega som har appen – texten går som ett vanligt
