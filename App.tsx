@@ -1765,8 +1765,9 @@ function historyWindow(
   if (range === "shift" && latestShiftStartAt) {
     const timing = shiftTiming(latestShiftStartAt);
     return {
-      from: timing.start.getTime() - 30 * 60_000,
-      to: timing.end.getTime() + 30 * 60_000,
+        from: timing.start.getTime(),
+        to: timing.end.getTime(),
+
     };
   }
   if (range === "today") {
