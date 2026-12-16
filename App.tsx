@@ -265,6 +265,8 @@ XAxis,
 YAxis,
 } from "recharts";
 import { api } from "./api";
+import { supabase } from "./supabase";
+
 type ApiResponse<T, K extends keyof T> = T[K] extends (...args: any[]) => Promise<infer R> ? R : never;
 const SafeAreaTopScrim = () => null;
 const fileToBase64 = (_f: File) => Promise.resolve("");
@@ -3267,6 +3269,13 @@ function SettingsPanel({
   photoBanError: string;
 }) {
   const queryClient = useQueryClient();
+    const [userEmail, setUserEmail] = useState<string>("");
+  useEffect(() => {
+    supabase.auth.getUser().then(({ data }) => {
+      setUserEmail(data?.user?.email ?? "");
+    });
+  }, []);
+
   const [confirmClear, setConfirmClear] = useState(false);
   const [clearError, setClearError] = useState("");
   const [cleared, setCleared] = useState(false);
@@ -3293,6 +3302,23 @@ function SettingsPanel({
       className="mt-4 rounded-[var(--radius)] border border-[var(--border)] bg-[var(--surface)] p-4"
     >
       <h2 className="text-lg font-semibold">Inställningar</h2>
+            <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-[var(--radius)] border border-[var(--border)] bg-[var(--bg)] p-3">
+        <div>
+          <p className="text-xs text-[var(--dim)]">Inloggad som</p>
+          <p className="text-sm font-medium">{userEmail || "Inloggat konto"}</p>
+        </div>
+        <button
+          type="button"
+          onClick={async () => {
+            await supabase.auth.signOut();
+            window.location.reload();
+          }}
+          className="rounded-[var(--radius)] border border-[var(--border)] bg-[var(--surface)] px-4 py-2 text-sm font-semibold text-[var(--fg)]"
+        >
+          Logga ut
+        </button>
+      </div>
+
 
       <div className="mt-4">
         <h3 className="font-semibold">
