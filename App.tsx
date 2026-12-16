@@ -327,14 +327,15 @@ function ColorPicker({
           key={choice.hex}
           type="button"
           disabled={disabled}
-          aria-pressed={value === choice.hex}
-          aria-label={`Välj färgen ${choice.name}`}
-          onClick={() => onPick(choice.hex)}
-          className={`inline-flex items-center gap-2 rounded-full border px-3 py-2 text-sm font-medium disabled:opacity-50 ${
-            value === choice.hex
-              ? "border-[var(--accent)] bg-[var(--accent)] text-[var(--on-accent)]"
-              : "border-[var(--border)]"
-          }`}
+               aria-pressed={(value ?? "").trim().toLowerCase() === choice.hex.toLowerCase()}
+            aria-label={`Välj färgen ${choice.name}`}
+            onClick={() => onPick(choice.hex)}
+            className={`inline-flex items-center gap-2 rounded-full border-2 px-3 py-2 text-sm font-semibold disabled:opacity-50 ${
+              (value ?? "").trim().toLowerCase() === choice.hex.toLowerCase()
+                ? "border-[var(--accent)] bg-[var(--accent)] text-[var(--on-accent)] ring-2 ring-[var(--accent)] ring-offset-2"
+                : "border-[var(--border)] bg-[var(--surface)] text-[var(--text)]"
+            }`}
+
         >
           <span
             aria-hidden="true"
@@ -374,17 +375,18 @@ function TeamPicker({
         <button
           key={team}
           type="button"
-          disabled={disabled}
-          aria-pressed={value === team}
-          aria-label={`Välj skiftlag ${team}`}
-          onClick={() => onPick(team)}
-          className={`rounded-full border px-4 py-2 text-sm font-semibold disabled:opacity-50 ${
-            value === team
-              ? "border-[var(--accent)] bg-[var(--accent)] text-[var(--on-accent)]"
-              : "border-[var(--border)]"
-          }`}
-        >
-          {team}
+            aria-pressed={(value ?? "").trim().toUpperCase() === team}
+            aria-label={`Välj skiftlag ${team}`}
+            onClick={() => onPick(team)}
+            className={`rounded-full border-2 px-4 py-2 text-sm font-semibold disabled:opacity-50 ${
+              (value ?? "").trim().toUpperCase() === team
+                ? "border-[var(--accent)] bg-[var(--accent)] text-[var(--on-accent)] ring-2 ring-[var(--accent)] ring-offset-2"
+                : "border-[var(--border)] bg-[var(--surface)] text-[var(--text)]"
+            }`}
+          >
+            {(value ?? "").trim().toUpperCase() === team ? `✓ ${team}` : team}
+          </button>
+
         </button>
       ))}
     </div>
