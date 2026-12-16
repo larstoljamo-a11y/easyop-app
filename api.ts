@@ -431,25 +431,47 @@ export const api = {
     const rawShift = Array.isArray(input.shiftTeams)
       ? input.shiftTeams.join(", ")
       : (getVal("shiftTeam", "shift_team") ?? null);
+       const toDataUrl = async (p: any): Promise<string | null> => {
+      if (!p) return null;
+      if (typeof p === "string" && p.startsWith("data:")) return p;
+      if (typeof p.dataUrl === "string") return p.dataUrl;
+      const b64 = p.dataBase64 ?? p.base64 ?? p.data;
+      if (typeof b64 === "string" && b64.length > 0) {
+        return b64.startsWith("data:") ? b64 : `data:${p.mimeType || "image/jpeg"};base64,${b64}`;
+      }
+      const blob: Blob | null =
+        p instanceof Blob ? p : p.file instanceof Blob ? p.file : null;
+      const srcBlob =
+        blob ??
+        (typeof p.previewUrl === "string" && p.previewUrl.startsWith("blob:")
+          ? await fetch(p.previewUrl).then((r) => r.blob()).catch(() => null)
+          : null);
+      if (!srcBlob) return null;
+      return await new Promise<string | null>((resolve) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(typeof reader.result === "string" ? reader.result : null);
+        reader.onerror = () => resolve(null);
+        reader.readAsDataURL(srcBlob);
+      });
+    };
+    const photoUrls = Array.isArray(input?.photos)
+      ? (await Promise.all(input.photos.map(toDataUrl))).filter((u): u is string => Boolean(u))
+      : [];
+
     const { data, error } = await supabase.from("drift_notices").insert({
       user_id: id,
       shift_team: rawShift ? String(rawShift) : null,
       position_number: getVal("positionNumber", "position_number") ? String(getVal("positionNumber", "position_number")) : null,
-               description: (() => {
+      description: (() => {
         const obj = input instanceof FormData ? Object.fromEntries(input.entries()) : (input || {});
         const val = obj.description ?? obj.text ?? obj.body ?? obj.note ?? obj.content ?? obj.message ??
           Object.entries(obj).find(([k, v]) => typeof v === "string" && v.trim() && !["positionNumber", "position_number", "shiftTeam", "shift_team", "category"].includes(k))?.[1];
         return typeof val === "string" && val.trim() ? val.trim() : "Driftnotis";
       })(),
-
-
       category: String(getVal("category") ?? "Panna / NOx"),
-          photo_paths: [],
-      photo_urls: Array.isArray(input?.photos)
-        ? input.photos
-            .map((p: any) => p?.dataUrl || (p?.dataBase64 ? `data:${p.mimeType || "image/jpeg"};base64,${p.dataBase64}` : null))
-            .filter(Boolean)
-        : [],
+      photo_paths: [],
+      photo_urls: photoUrls,
+
 
     }).select().single();
 
