@@ -4757,10 +4757,7 @@ function DriftNoticesSection({
       shiftTeam: fTeams.length > 0 ? fTeams.join(", ") : null,
       description: fDescription.trim(),
 
-          photos: fPhotos.map((p) => ({
-        dataBase64: p.dataBase64,
-        mimeType: p.mimeType,
-      })),
+       photos: fPhotos,
 
         
     });
