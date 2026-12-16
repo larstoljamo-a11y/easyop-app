@@ -387,7 +387,7 @@ function TeamPicker({
             {(value ?? "").trim().toUpperCase() === team ? `✓ ${team}` : team}
           </button>
 
-        </button>
+       
       ))}
     </div>
   );
