@@ -3596,26 +3596,29 @@ function MiljoSection({
   const stats = useMemo(() => {
     type P = { t: number; value: number; op: Operator; loadTsd: number | null };
     const points: P[] = [];
+    const isMgUnit = (u?: string | null) => !u || u.toLowerCase().startsWith("mg");
     for (const r of readings) {
-      if (r.unit !== "mg/Nm³") continue;
+      if (!isMgUnit(r.unit)) continue;
       points.push({
         t: new Date(r.occurred_at).getTime(),
         value: r.nox_value,
-        op: r.operator,
+        op: (r.operator ?? "me") as Operator,
         loadTsd: r.load_tsd,
       });
     }
     for (const e of entries) {
-      if (e.unit !== "mg/Nm³") continue;
+      if (!isMgUnit(e.unit)) continue;
       const t = new Date(e.occurred_at).getTime();
-      const op: Operator = e.operator ?? "me";
+      const op: Operator = (e.operator ?? "me") as Operator;
       points.push({ t, value: e.nox_before, op, loadTsd: e.load_tsd });
       if (e.nox_after != null) {
         points.push({ t, value: e.nox_after, op, loadTsd: e.load_tsd });
       }
     }
     points.sort((a, b) => a.t - b.t);
-    const mePoints = points.filter((p) => p.op === "me");
+    const ownPoints = points.filter((p) => p.op === "me");
+    const mePoints = ownPoints.length ? ownPoints : points;
+
     const avgMe = mePoints.length
       ? mePoints.reduce((a, p) => a + p.value, 0) / mePoints.length
       : null;
