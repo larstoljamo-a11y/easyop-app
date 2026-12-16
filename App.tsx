@@ -4563,6 +4563,8 @@ function DriftNoticesSection({
     queryClient.invalidateQueries({ queryKey: ["drift-notices"] });
 
   const [formOpen, setFormOpen] = useState(false);
+    const [showNoticeInfo, setShowNoticeInfo] = useState(false);
+
   const [fPosition, setFPosition] = useState("");
   const [fDescription, setFDescription] = useState("");
   const [fCategory, setFCategory] = useState<DriftCategory>("Övrig drift");
@@ -4789,25 +4791,43 @@ function DriftNoticesSection({
           }}
         />
       )}
-      <h2 className="text-lg font-semibold">Driftnotiser</h2>
-      <p className="mt-1 text-sm text-[var(--dim)]">
-        Allmänna driftmeddelanden i anläggningen — ventiler, pumpar,
-        sodalösaren, lutlinjen och annat värt att föra vidare till
-        nästa skift.{" "}
-        {photoBanMode
-          ? "Fotoförbud-läge är på, så notiserna är ren text utan foton."
-          : "Upp till tre foton per notis sparas i högst 7 dagar."}{" "}
-        När objektet är återställt trycker du ”Återställd” —
-        då tas hela notisen bort direkt, text, positionsnummer och
-        foto, så bara aktiva notiser syns i listan. En ny notis
-        markeras med ”Ny” och fliken Driftnotis i menyn lyser grönt
-        tills du trycker ”OK (läst)” på notisen — den ligger ändå
-        kvar som aktiv tills den markeras som återställd. Med ”Dela
-        / skicka till kollega”
-        på en notis får du en färdig text att skicka som meddelande
-        till en kollega som har appen — texten går som ett vanligt
-        meddelande, inte direkt in i kollegans app.
-      </p>
+       <div className="flex items-center justify-between gap-2">
+        <h2 className="text-lg font-semibold">Driftnotiser</h2>
+        <button
+          type="button"
+          onClick={() => setShowNoticeInfo((v) => !v)}
+          aria-expanded={showNoticeInfo}
+          className={`rounded-full border px-3 py-1 text-sm font-medium ${
+            showNoticeInfo
+              ? "border-[var(--accent)] bg-[var(--accent)] text-[var(--on-accent)]"
+              : "border-[var(--border)] bg-[var(--surface)] text-[var(--fg)]"
+          }`}
+        >
+          {showNoticeInfo ? "Dölj info" : "Info"}
+        </button>
+      </div>
+
+      {showNoticeInfo && (
+        <p className="mt-2 rounded-[var(--radius)] border border-[var(--border)] bg-[var(--surface)] p-3 text-sm text-[var(--dim)]">
+          Allmänna driftmeddelanden i anläggningen – ventiler, pumpar,
+          sodalösaren, lutlinjen och annat värt att föra vidare till
+          nästa skift.{" "}
+          {photoBanMode
+            ? "Fotoförbud-läge är på, så notiserna är ren text utan foton."
+            : "Upp till tre foton per notis sparas i högst 7 dagar."}{" "}
+          När objektet är återställt trycker du ”Återställd” –
+          då tas hela notisen bort direkt, text, positionsnummer och
+          foto, så bara aktiva notiser syns i listan. En ny notis
+          markeras med ”Ny” och fliken Driftnotis i menyn lyser grönt
+          tills du trycker ”OK (läst)” på notisen – den ligger ändå
+          kvar som aktiv tills den markeras som återställd. Med ”Dela
+          / skicka till kollega”
+          på en notis får du en färdig text att skicka som meddelande
+          till en kollega som har appen – texten går som ett vanligt
+          meddelande, inte direkt in i kollegans app.
+        </p>
+      )}
+
 
       {!formOpen ? (
         <button
@@ -5049,6 +5069,55 @@ function DriftNoticesSection({
                 key={notice.id}
                 className="rounded-[var(--radius)] border border-[var(--border)] bg-[var(--surface)] p-4"
               >
+                              {photoBanMode && notice.photo_urls.length > 0 ? (
+                <p className="mb-2 text-sm text-[var(--dim)]">
+                  Foto dolt i fotoförbud-läge – det finns kvar och
+                  visas igen när läget stängs av i Inställningar.
+                </p>
+              ) : notice.photo_urls.length > 0 ? (
+                <div className="mb-3">
+                  <div className="flex flex-wrap gap-2">
+                    {notice.photo_urls.map((url, index) => (
+                      <button
+                        key={url}
+                        type="button"
+                        onClick={() =>
+                          setLightbox({
+                            url,
+                            label:
+                              notice.position_number ??
+                              notice.description,
+                          })
+                        }
+                        aria-label={`Visa foto ${index + 1} av ${notice.photo_urls.length} för ${
+                          notice.position_number ?? "driftnotisen"
+                        } i stort format`}
+                        className="block w-full"
+                      >
+                        <img
+                          src={url}
+                          alt={`Foto ${index + 1} av ${notice.position_number ?? "objektet i driftnotisen"}`}
+                          className="h-48 w-full rounded-[var(--radius)] border border-[var(--border)] object-cover"
+                        />
+                      </button>
+                    ))}
+                  </div>
+                  <p className="mt-1 text-sm text-[var(--dim)]">
+                    Tryck på ett foto för att se det stort.{" "}
+                    {notice.photo_urls.length > 1
+                      ? "Fotonen raderas"
+                      : "Fotot raderas"}{" "}
+                    automatiskt {fmtWhen(photoExpiresAt.toISOString())}.
+                  </p>
+                </div>
+              ) : notice.photo_had ? (
+                <p className="mb-2 text-sm text-[var(--dim)]">
+                  {notice.photo_delete_reason === "expired_7d"
+                    ? "Foto raderat efter 7 dagar"
+                    : "Foto raderat"}
+                </p>
+              ) : null}
+
                 <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
                   {notice.position_number && (
                     <span className="font-mono text-lg font-bold tabular-nums">
@@ -5086,55 +5155,7 @@ function DriftNoticesSection({
                     : "Inget skiftlag angivet"}
                 </p>
 
-                {photoBanMode && notice.photo_urls.length > 0 ? (
-                  <p className="mt-2 text-sm text-[var(--dim)]">
-                    Foto dolt i fotoförbud-läge — det finns kvar och
-                    visas igen när läget stängs av i Inställningar.
-                  </p>
-                ) : notice.photo_urls.length > 0 ? (
-                  <div className="mt-3">
-                    <div className="flex flex-wrap gap-2">
-                      {notice.photo_urls.map((url, index) => (
-                        <button
-                          key={url}
-                          type="button"
-                          onClick={() =>
-                            setLightbox({
-                              url,
-                              label:
-                                notice.position_number ??
-                                notice.description,
-                            })
-                          }
-                          aria-label={`Visa foto ${index + 1} av ${notice.photo_urls.length} för ${
-                            notice.position_number ?? "driftnotisen"
-                          } i stort format`}
-                          className="block"
-                        >
-                          <img
-                            src={url}
-                            alt={`Foto ${index + 1} av ${notice.position_number ?? "objektet i driftnotisen"}`}
-                            className="h-28 w-28 rounded-[var(--radius)] border border-[var(--border)] object-cover"
-                          />
-                        </button>
-                      ))}
-                    </div>
-                    <p className="mt-1 text-sm text-[var(--dim)]">
-                      Tryck på ett foto för att se det stort.{" "}
-                      {notice.photo_urls.length > 1
-                        ? "Fotonen raderas"
-                        : "Fotot raderas"}{" "}
-                      automatiskt {fmtWhen(photoExpiresAt.toISOString())}.
-                    </p>
-                  </div>
-                ) : notice.photo_had ? (
-                  <p className="mt-2 text-sm text-[var(--dim)]">
-                    {notice.photo_delete_reason === "expired_7d"
-                      ? "Foto raderat efter 7 dagar"
-                      : "Foto raderat"}
-                  </p>
-                ) : null}
-
+          
                 {confirmResolveId === notice.id ? (
                     <div className="mt-3 rounded-[var(--radius)] border border-[var(--border)] p-3">
                       <p className="font-medium">
