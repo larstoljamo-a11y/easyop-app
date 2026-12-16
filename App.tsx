@@ -10842,7 +10842,8 @@ export function App() {
               type="button"
               aria-label="Öppna inställningar"
               onClick={() => {
-                setActiveTab("skift");
+                          setActiveTab("miljo");
+
                 setTimeout(() => {
                   document
                     .getElementById("easyop-settings-anchor")
