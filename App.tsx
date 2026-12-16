@@ -2403,9 +2403,10 @@ function CurveSection({
     let dMax = filtered.length ? filtered[filtered.length - 1]!.t : to;
     if (range === "shift" && latestShift) {
       const timing = shiftTiming(latestShift.start_at);
-      dMin = Math.min(dMin, timing.start.getTime());
-      dMax = Math.max(dMax, timing.end.getTime());
+      dMin = timing.start.getTime();
+      dMax = timing.end.getTime();
     }
+
     if (dMax - dMin < 3600_000) {
       dMin -= 1800_000;
       dMax += 1800_000;
