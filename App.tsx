@@ -2518,6 +2518,7 @@ function CurveSection({
    
      const pad = Math.max(8, (hi - lo) * 0.14);
     return [Math.floor(lo - pad * 0.6), Math.ceil(hi + pad)];
+  }, [points, showTarget, targetNox]);
 
 
   // The chart itself, rendered both inline and in the full-screen
