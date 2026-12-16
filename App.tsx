@@ -4757,15 +4757,11 @@ function DriftNoticesSection({
       shiftTeam: fTeams.length > 0 ? fTeams.join(", ") : null,
       description: fDescription.trim(),
 
-      category: fCategory,
-     
-      // In fotoförbud-läge a notice is saved as pure text, even
-      // if photos were attached before the mode was turned on.
-      photos: photoBanMode
-        ? []
-        : fPhotos.map((p) => ({
-            dataBase64: p.dataBase64,
-            mimeType: p.mimeType,
+          photos: fPhotos.map((p) => ({
+        dataBase64: p.dataBase64,
+        mimeType: p.mimeType,
+      })),
+
           })),
     });
   }
