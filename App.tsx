@@ -2514,15 +2514,17 @@ function CurveSection({
     const values = points.map((p) => p.value);
     const lo = Math.min(...values, ...(showTarget ? [targetNox] : []));
     const hi = Math.max(...values, ...(showTarget ? [targetNox] : []));
-    const pad = Math.max(5, (hi - lo) * 0.08);
-    return [Math.floor(lo - pad), Math.ceil(hi + pad)];
-  }, [points, showTarget, targetNox]);
+   
+     const pad = Math.max(8, (hi - lo) * 0.14);
+    return [Math.floor(lo - pad * 0.6), Math.ceil(hi + pad)];
+
 
   // The chart itself, rendered both inline and in the full-screen
   // view with the same data, breaks and shading.
   const renderChart = () => (
     <ResponsiveContainer width="100%" height="100%">
-      <LineChart data={rows} margin={{ top: 8, right: 8, bottom: 0, left: 0 }}>
+             <LineChart data={rows} margin={{ top: 22, right: 12, bottom: 0, left: 0 }}>
+
         <CartesianGrid stroke="var(--curve-grid)" strokeDasharray="3 3" />
         {windowShifts.flatMap((s) => {
           const timing = shiftTiming(s.start_at);
@@ -2551,6 +2553,8 @@ function CurveSection({
               label={{
                 value: "Byte",
                 position: "insideTopRight",
+                                offset: 10,
+
                 fontSize: 11,
                 fill: "var(--curve-tick)",
               }}
