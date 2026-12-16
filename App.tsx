@@ -10891,9 +10891,10 @@ export function App() {
           >
             <span className="font-medium text-[var(--dim)]">Senaste</span>
                            {(() => {
-                  const rTime = latestReading ? new Date(latestReading.occurred_at).getTime() : -1;
-                  const lTime = latestLog ? new Date(latestLog.occurred_at).getTime() : -1;
-                  if (latestReading && rTime >= lTime) {
+                  const rTime = latestReading?.occurred_at ? new Date(latestReading.occurred_at).getTime() : -1;
+                  const lRaw = (latestLog as any)?.occurred_at ?? (latestLog as any)?.at ?? (latestLog as any)?.created_at ?? null;
+                  const lTime = lRaw ? new Date(lRaw).getTime() : -1;
+                  if (latestReading && (rTime >= lTime || !Number.isFinite(lTime))) {
                     return (
                       <>
                         <span className="font-mono font-semibold tabular-nums">
@@ -10920,12 +10921,15 @@ export function App() {
                     return (
                       <>
                         <span className="font-medium">{latestLog.label}</span>
-                        <span className="ml-auto text-[var(--dim)]">
-                          {fmtWhen(latestLog.occurred_at)}
-                        </span>
+                        {lRaw && Number.isFinite(lTime) ? (
+                          <span className="ml-auto text-[var(--dim)]">
+                            {fmtWhen(lRaw)}
+                          </span>
+                        ) : null}
                       </>
                     );
                   }
+
                   return null;
                 })()}
 
