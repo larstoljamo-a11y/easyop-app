@@ -13073,6 +13073,37 @@ export function App() {
             photoBanError={photoBanError}
           />
         )}
+                          <section
+                aria-label="Installera och dela appen"
+                className="mt-6 rounded-[var(--radius)] border border-[var(--border)] bg-[var(--surface)] p-4"
+              >
+                <h3 className="text-base font-semibold">Installera &amp; dela EasyOp</h3>
+                <p className="mt-1 text-sm text-[var(--dim)]">
+                  Lägg EasyOp på mobilens hemskärm så öppnas den som en fristående app utan webbläsarfält.
+                </p>
+                <div className="mt-3 flex flex-wrap gap-2">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const url = window.location.origin;
+                      const text = `Här är EasyOp-appen för skiftet: ${url}`;
+                      if (typeof navigator.share === "function") {
+                        navigator.share({ title: "EasyOp", text, url }).catch(() => {});
+                      } else if (navigator.clipboard?.writeText) {
+                        navigator.clipboard.writeText(url);
+                        alert("Länken till EasyOp är kopierad – klistra in i SMS till kollegan!");
+                      }
+                    }}
+                    className="rounded-[var(--radius)] bg-[var(--accent)] px-4 py-2 font-semibold text-[var(--on-accent)]"
+                  >
+                    Dela appen med kollega (SMS)
+                  </button>
+                </div>
+                <p className="mt-3 text-xs text-[var(--dim)]">
+                  <strong>Installera på mobilen:</strong> På Android trycker du på <strong>⋮ → Installera app</strong> i Chrome. På iPhone trycker du på <strong>Dela-ikonen → Lägg till på hemskärmen</strong> i Safari.
+                </p>
+              </section>
+
 
           </>
         )}
