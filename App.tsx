@@ -6532,6 +6532,7 @@ function BrytLasSection({ photoBanMode }: { photoBanMode: boolean }) {
       setAiBusy(false);
     }
   }
+  const [localPhoto, setLocalPhoto] = useState<string | null>(null);
 
   async function onPhotoFile(file: File) {
     // Fotoförbud-läge: the paper is never photographed or read
@@ -6539,11 +6540,10 @@ function BrytLasSection({ photoBanMode }: { photoBanMode: boolean }) {
     if (photoBanMode || !draft) return;
     setFormError("");
     setPhotoBusy(true);
-    try {
-      const payload = await prepareLockoutPhoto(file);
-      // The photo goes to the AI reading only — it is not put in the
-      // draft, not shown and not saved with the sheet.
-      const next = await readRowsWithAi(payload, draft);
+        const payload = await prepareLockoutPhoto(file);
+      setLocalPhoto(`data:${payload.mimeType};base64,${payload.dataBase64}`);
+      setAiMessage("");
+
       autosave(next);
     } catch (error) {
       setFormError(
@@ -6819,44 +6819,58 @@ function BrytLasSection({ photoBanMode }: { photoBanMode: boolean }) {
         )}
       </div>
 
-      {!photoBanMode && (
-      <div className="mt-4">
-        <span className={labelCls}>Foto för AI-läsning</span>
-        <input
-          ref={photoInputRef}
-          type="file"
-          accept="image/*"
-          capture="environment"
-          className="hidden"
-          aria-label="Välj foto av bryt-och-lås-pappret"
-          onChange={(event: ChangeEvent<HTMLInputElement>) => {
-            const file = event.target.files?.[0];
-            event.target.value = "";
-            if (file) void onPhotoFile(file);
-          }}
-        />
-        <button
-          type="button"
-          disabled={photoBusy || aiBusy}
-          onClick={() => setCameraOpen(true)}
-          className="mt-2 w-full rounded-[var(--radius)] border border-[var(--border)] bg-[var(--surface)] px-4 py-3 font-semibold disabled:opacity-50"
-        >
-          {photoBusy
-            ? "Förbereder fotot…"
-            : aiBusy
-              ? "AI läser raderna…"
-              : "Ta foto av pappret med bakkameran"}
-        </button>
-        {aiMessage && (
-          <p
-            role="status"
-            className="mt-2 rounded-[var(--radius)] border border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-sm leading-relaxed"
-          >
-            {aiMessage}
-          </p>
-        )}
-      </div>
-      )}
+           {!photoBanMode && (
+            <div className="mt-4">
+              <span className={labelCls}>Foto av pappret (sparas bara lokalt i telefonen)</span>
+              <input
+                ref={photoInputRef}
+                type="file"
+                accept="image/*"
+                capture="environment"
+                className="hidden"
+                aria-label="Välj foto av bryt-och-lås-pappret"
+                onChange={(event: ChangeEvent<HTMLInputElement>) => {
+                  const file = event.target.files?.[0];
+                  event.target.value = "";
+                  if (file) void onPhotoFile(file);
+                }}
+              />
+              <button
+                type="button"
+                disabled={photoBusy}
+                onClick={() => setCameraOpen(true)}
+                className="mt-2 w-full rounded-[var(--radius)] border border-[var(--border)] bg-[var(--surface)] px-4 py-3 font-semibold disabled:opacity-50"
+              >
+                {photoBusy
+                  ? "Förbereder fotot..."
+                  : localPhoto
+                    ? "Ta nytt foto av pappret"
+                    : "Ta foto av pappret med bakkameran"}
+              </button>
+              {localPhoto && (
+                <div className="mt-3 rounded-[var(--radius)] border border-[var(--border)] bg-[var(--surface)] p-2">
+                  <img
+                    src={localPhoto}
+                    alt="Foto av bryt-och-lås-pappret"
+                    className="max-h-[420px] w-full rounded-[var(--radius)] object-contain"
+                  />
+                  <div className="mt-2 flex items-center justify-between gap-2">
+                    <span className="text-xs text-[var(--dim)]">
+                      Visas bara på din skärm – skickas ingenstans.
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => setLocalPhoto(null)}
+                      className="rounded-[var(--radius)] border border-[var(--border)] px-3 py-1.5 text-xs font-semibold text-[var(--bad)]"
+                    >
+                      Ta bort foto
+                    </button>
+                  </div>
+                </div>
+              )}
+            </div>
+          )}
+
 
       <div className="mt-5">
         <div className="flex flex-wrap items-baseline justify-between gap-2">
