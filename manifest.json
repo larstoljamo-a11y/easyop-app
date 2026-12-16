@@ -11,27 +11,27 @@
     {
       "purpose": "any",
       "sizes": "192x192",
-      "src": "icons/icon-192.png",
+      "src": "/icon-192.png",
       "type": "image/png"
     },
     {
       "purpose": "any",
       "sizes": "512x512",
-      "src": "icons/icon-512.png",
+      "src": "/icon-512.png",
       "type": "image/png"
     },
     {
       "purpose": "maskable",
       "sizes": "512x512",
-      "src": "icons/icon-maskable-512.png",
+      "src": "/icon-maskable-512.png",
       "type": "image/png"
     }
   ],
   "lang": "sv",
   "name": "EasyOp",
   "orientation": "portrait",
-  "scope": ".",
+ "scope": "/",
   "short_name": "EasyOp",
-  "start_url": ".",
+ "start_url": "/",
   "theme_color": "#0c1210"
 }
