@@ -11281,7 +11281,21 @@ export function App() {
           currentNox={currentNox}
           targetNox={targetNox}
           coStatus={coStatus}
-          greenLogCount={settingsQuery.data?.green_log_count ?? null}
+                 greenLogCount={(() => {
+          const isMg = (u?: string | null) => !u || u.toLowerCase().startsWith("mg");
+          const fromReadings = readings.filter(
+            (r) => isMg(r.unit) && r.nox_value <= targetNox
+          ).length;
+          const fromEntries = entries.filter((e) => {
+            if (!isMg(e.unit)) return false;
+            const v = e.nox_after ?? e.nox_before;
+            return v != null && v <= targetNox;
+          }).length;
+          const computed = fromReadings + fromEntries;
+          const saved = settingsQuery.data?.green_log_count ?? 0;
+          return Math.max(computed, saved);
+        })()}
+
         />
 
         {/* The NOx curve: the proof, coloured by who runs the boiler. */}
