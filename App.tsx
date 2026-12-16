@@ -13116,6 +13116,8 @@ export function App() {
             shift team, miljöförtjänst settings and clearing all
             logged data, gathered in one panel. */}
         {settingsQuery.isSuccess && (
+            <>
+
                             <div id="easyop-settings-anchor" className="scroll-mt-4" />
 
           <SettingsPanel
@@ -13143,6 +13145,8 @@ export function App() {
             photoBanPending={savePhotoBanMode.isPending}
             photoBanError={photoBanError}
           />
+              </>
+
         )}
                           <section
                 aria-label="Installera och dela appen"
