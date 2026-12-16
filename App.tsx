@@ -10216,40 +10216,45 @@ export function App() {
   });
   // The newest single reading, for the always-visible "Senaste" row at
   // the top of the page — readings come back most recent first.
-  const latestReading = readings[0];
-  // The log entered last overall — reading or trim — for the "Ta bort
-  // senaste loggningen" button on that row. Entered last means
-  // created_at, not the event time: a value backfilled for yesterday
-  // is still the latest läggning, and the one an undo should take.
+  const latestReading = useMemo(() => {
+    if (!readings.length) return undefined;
+    return [...readings].sort(
+      (a, b) => new Date(b.occurred_at).getTime() - new Date(a.occurred_at).getTime()
+    )[0];
+  }, [readings]);
+
   const latestLog = useMemo(() => {
     let best:
-      | { kind: "reading"; id: number; createdMs: number; label: string }
-      | { kind: "entry"; id: number; createdMs: number; label: string }
+      | { kind: "reading"; id: number; createdMs: number; occurred_at: string; label: string }
+      | { kind: "entry"; id: number; createdMs: number; occurred_at: string; label: string }
       | null = null;
     for (const r of readings) {
-      const createdMs = new Date(r.created_at).getTime();
+      const createdMs = new Date(r.occurred_at || r.created_at).getTime();
       if (!best || createdMs > best.createdMs) {
         best = {
           kind: "reading",
           id: r.id,
           createdMs,
+          occurred_at: r.occurred_at,
           label: `avläsningen NOx ${fmtNum(r.nox_value)} ${r.unit}, ${operatorLabel(r.operator)}${r.oil_active ? ", olja på pannan" : ""}, ${fmtWhen(r.occurred_at)}`,
         };
       }
     }
     for (const e of entries) {
-      const createdMs = new Date(e.created_at).getTime();
+      const createdMs = new Date(e.occurred_at || e.created_at).getTime();
       if (!best || createdMs > best.createdMs) {
         best = {
           kind: "entry",
           id: e.id,
           createdMs,
-          label: `trimningen "${e.change}" — NOx ${fmtNum(e.nox_before)} → ${e.nox_after != null ? fmtNum(e.nox_after) : "väntar på NOx efter"} ${e.unit}${e.operator ? `, ${operatorLabel(e.operator)}` : ""}, ${fmtWhen(e.occurred_at)}`,
+          occurred_at: e.occurred_at,
+          label: `trimningen "${e.change}" – NOx ${fmtNum(e.nox_before)} → ${e.nox_after != null ? fmtNum(e.nox_after) : "väntar på NOx efter"} ${e.unit}${e.operator ? `, ${operatorLabel(e.operator)}` : ""}, ${fmtWhen(e.occurred_at)}`,
         };
       }
     }
     return best;
   }, [readings, entries]);
+
   // The latest trim's details are unfolded unless the operator folded
   // them for this very entry; a new latest entry (a trim just logged)
   // never matches the stored preference, so it starts unfolded.
