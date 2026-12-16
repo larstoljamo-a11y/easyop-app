@@ -10845,7 +10845,8 @@ export function App() {
             user who has picked neither team nor colour yet — an
             existing user with saved settings never sees it, and the
             start page stays clean. */}
-        {settingsQuery.isSuccess && myColor == null && myTeam == null && (
+                {settingsQuery.isSuccess && !myColor && !myTeam && !entriesQuery.data?.entries?.length && !readingsQuery.data?.readings?.length && (
+
           <KomIgangBox />
         )}
 
@@ -13239,13 +13240,12 @@ export function App() {
                 ? `Driftnotis, ${unreadDriftCount} olästa`
                 : undefined
             }
-            className={`flex min-h-[60px] flex-col items-center justify-center gap-1 px-0 py-2 ${
-              hasUnreadDrift
-                ? "bg-[var(--good)] font-bold text-[var(--on-accent)] shadow-[inset_0_0_0_2px_var(--on-accent)]"
-                : activeTab === "drift"
+                       className={`flex min-h-[60px] flex-col items-center justify-center gap-1 px-0 py-2 ${
+                activeTab === "drift"
                   ? "bg-[var(--accent)] text-[var(--on-accent)]"
                   : "text-[var(--text)]"
-            }`}
+              }`}
+
           >
             <span className="relative">
               <TabIcon kind="bell" />
