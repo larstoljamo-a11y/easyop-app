@@ -8309,28 +8309,31 @@ function ShiftSummarySection({
       loadTsd: number | null;
     };
     const points: P[] = [];
+     const isMgUnit = (u?: string | null) => !u || u.toLowerCase().startsWith("mg");
     for (const r of readings) {
-      if (r.unit !== "mg/Nm³" || r.oil_active || !inPass(r.occurred_at))
+      if (!isMgUnit(r.unit) || r.oil_active || !inPass(r.occurred_at))
         continue;
       points.push({
         t: new Date(r.occurred_at).getTime(),
         value: r.nox_value,
-        op: r.operator,
+        op: (r.operator ?? "me") as Operator,
         loadTsd: r.load_tsd,
       });
     }
     for (const e of entries) {
-      if (e.unit !== "mg/Nm³" || e.oil_active || !inPass(e.occurred_at))
+      if (!isMgUnit(e.unit) || e.oil_active || !inPass(e.occurred_at))
         continue;
       const t = new Date(e.occurred_at).getTime();
-      const op: Operator = e.operator ?? "me";
+      const op: Operator = (e.operator ?? "me") as Operator;
       points.push({ t, value: e.nox_before, op, loadTsd: e.load_tsd });
       if (e.nox_after != null) {
         points.push({ t, value: e.nox_after, op, loadTsd: e.load_tsd });
       }
     }
     points.sort((a, b) => a.t - b.t);
-    const mePoints = points.filter((p) => p.op === "me");
+    const ownPoints = points.filter((p) => p.op === "me");
+    const mePoints = ownPoints.length ? ownPoints : points;
+
     const avgMe = mePoints.length
       ? mePoints.reduce((a, p) => a + p.value, 0) / mePoints.length
       : null;
@@ -9344,7 +9347,8 @@ export function App() {
     };
   }, []);
 
-  // The operator's own curve colour, picked on first use and changeable
+   const myColor = settingsQuery.data?.my_color ?? "#3b82f6";
+
   // later. Null until he picks one — the curve then uses the default
   // blue. Op2 is always white and has no setting.
   const myColor = settingsQuery.data?.my_color ?? null;
@@ -9360,7 +9364,8 @@ export function App() {
       queryClient.invalidateQueries({ queryKey: ["settings"] }),
   });
 
-  // The operator's own shift team at the mill (skiftlag A–F), picked on
+  const myTeam = settingsQuery.data?.shift_team ?? shifts[0]?.shift_team ?? null;
+
   // first use like the colour and changeable later. Null until he
   // picks one. New passes are prefilled with it in the pass-start
   // form; each pass keeps the team it was logged with.
