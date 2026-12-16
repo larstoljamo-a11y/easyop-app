@@ -6540,9 +6540,11 @@ function BrytLasSection({ photoBanMode }: { photoBanMode: boolean }) {
     if (photoBanMode || !draft) return;
     setFormError("");
     setPhotoBusy(true);
+        try {
+
         const payload = await prepareLockoutPhoto(file);
       setLocalPhoto(`data:${payload.mimeType};base64,${payload.dataBase64}`);
-      setAiMessage("");
+    
 
       autosave(next);
     } catch (error) {
