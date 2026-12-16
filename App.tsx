@@ -10831,12 +10831,30 @@ export function App() {
               NOx &amp; Skiftlogg
             </p>
           </div>
-          <WakeLockButton
-            active={wakeLock.active}
-            wanted={wakeLock.wanted}
-            failed={wakeLock.failed}
-            onToggle={wakeLock.toggle}
-          />
+                <div className="flex items-center gap-2">
+            <WakeLockButton
+              active={wakeLock.active}
+              wanted={wakeLock.wanted}
+              failed={wakeLock.failed}
+              onToggle={wakeLock.toggle}
+            />
+            <button
+              type="button"
+              aria-label="Öppna inställningar"
+              onClick={() => {
+                setActiveTab("skift");
+                setTimeout(() => {
+                  document
+                    .getElementById("easyop-settings-anchor")
+                    ?.scrollIntoView({ behavior: "smooth", block: "start" });
+                }, 80);
+              }}
+              className="rounded-full border border-[var(--border)] bg-[var(--surface)] px-3 py-1.5 text-xs font-semibold text-[var(--text)]"
+            >
+              ⚙ Inställningar
+            </button>
+          </div>
+
         </div>
         {wakeLock.message && (
           <p
@@ -13098,6 +13116,8 @@ export function App() {
             shift team, miljöförtjänst settings and clearing all
             logged data, gathered in one panel. */}
         {settingsQuery.isSuccess && (
+                            <div id="easyop-settings-anchor" className="scroll-mt-4" />
+
           <SettingsPanel
             myColor={myColor}
             myTeam={myTeam}
