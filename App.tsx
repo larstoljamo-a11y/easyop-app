@@ -4762,7 +4762,7 @@ function DriftNoticesSection({
         mimeType: p.mimeType,
       })),
 
-          })),
+        
     });
   }
 
