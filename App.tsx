@@ -9369,7 +9369,7 @@ export function App() {
   // first use like the colour and changeable later. Null until he
   // picks one. New passes are prefilled with it in the pass-start
   // form; each pass keeps the team it was logged with.
-  const myTeam = settingsQuery.data?.shift_team ?? null;
+ 
   const [teamError, setTeamError] = useState("");
   const saveTeam = useMutation({
     mutationFn: (team: ShiftTeam) => api.setShiftTeam({ team }),
