@@ -5615,7 +5615,8 @@ function LockoutGuide({ photoBanMode }: { photoBanMode: boolean }) {
 // is a memory aid only and says so: it never replaces the mill's
 // formal risk assessment in SSG.
 const HEADS_UP_CHECKS = [
-  "Rätt skyddsutrustning på (visir, handskar, gaslarm, hörselskydd)?",
+  "Rätt skyddsutrustning på (hjälm, visir, handskar, gaslarm, hörselskydd)?",
+
   "Koll på heta ytor, tryck, ånga eller lut/kemikalier?",
   "Säker flyktväg, fri yta och bra belysning?",
   "Kontrollrummet informerat (eller dubbelbemanning vid behov)?",
