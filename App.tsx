@@ -9351,7 +9351,7 @@ export function App() {
 
   // later. Null until he picks one — the curve then uses the default
   // blue. Op2 is always white and has no setting.
-  const myColor = settingsQuery.data?.my_color ?? null;
+
   const [colorError, setColorError] = useState("");
   const saveColor = useMutation({
     mutationFn: (hex: string) =>
