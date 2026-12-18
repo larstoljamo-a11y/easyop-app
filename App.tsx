@@ -9365,7 +9365,8 @@ export function App() {
       queryClient.invalidateQueries({ queryKey: ["settings"] }),
   });
 
-  const myTeam = settingsQuery.data?.shift_team ?? shifts[0]?.shift_team ?? null;
+   const myTeam = settingsQuery.data?.shift_team ?? null;
+
 
   // first use like the colour and changeable later. Null until he
   // picks one. New passes are prefilled with it in the pass-start
