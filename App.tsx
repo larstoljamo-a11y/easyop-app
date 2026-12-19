@@ -1868,26 +1868,14 @@ function CurveTooltip(props: {
         </span>
       </p>
       <p className="text-[var(--dim)]">{dayTimeFmt.format(new Date(p.t))}</p>
+      {typeof p.loadDisplay === "number" && (
+        <p className="font-mono tabular-nums" style={{ color: "#f59e0b" }}>
+          Last {fmtNum(p.loadDisplay)} {String(p.loadUnitLabel ?? "%")}
+        </p>
+      )}
       {typeof p.label === "string" && p.label && (
         <p className="max-w-56">{p.label}</p>
       )}
-    </div>
-  );
-}
-
-function LoadTooltip(props: {
-  active?: boolean;
-  payload?: { payload: { t: number; load: number | null; unit: string } }[];
-}) {
-  if (!props.active || !props.payload?.length) return null;
-  const p = props.payload[0]?.payload;
-  if (!p || p.load == null) return null;
-  return (
-    <div className="rounded-[var(--radius)] border border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-sm shadow">
-      <p className="font-mono font-semibold tabular-nums">
-        Last {fmtNum(p.load)} {p.unit}
-      </p>
-      <p className="text-[var(--dim)]">{dayTimeFmt.format(new Date(p.t))}</p>
     </div>
   );
 }
@@ -2563,103 +2551,8 @@ function CurveSection({
   }, [points, showTarget, targetNox]);
 
 
-  // The chart itself, rendered both inline and in the full-screen
-  // view with the same data, breaks and shading.
-  const renderChart = () => (
-    <ResponsiveContainer width="100%" height="100%">
-             <LineChart data={rows} margin={{ top: 22, right: 12, bottom: 0, left: 0 }}>
-
-        <CartesianGrid stroke="var(--curve-grid)" strokeDasharray="3 3" />
-        {windowShifts.flatMap((s) => {
-          const timing = shiftTiming(s.start_at);
-          const first = s.first_operator;
-          const second = secondOperator(first);
-          return [
-            <ReferenceArea
-              key={`a-${s.id}`}
-              x1={timing.start.getTime()}
-              x2={timing.swap.getTime()}
-              fill={first === "me" ? meHex : OTHER_HEX}
-              fillOpacity={0.07}
-            />,
-            <ReferenceArea
-              key={`b-${s.id}`}
-              x1={timing.swap.getTime()}
-              x2={timing.end.getTime()}
-              fill={second === "me" ? meHex : OTHER_HEX}
-              fillOpacity={0.07}
-            />,
-            <ReferenceLine
-              key={`swap-${s.id}`}
-              x={timing.swap.getTime()}
-              stroke="var(--curve-tick)"
-              strokeDasharray="4 4"
-              label={{
-                value: "Byte",
-                position: "insideTopRight",
-                                offset: 10,
-
-                fontSize: 11,
-                fill: "var(--curve-tick)",
-              }}
-            />,
-          ];
-        })}
-        {showTarget && (
-          <ReferenceLine
-            y={targetNox}
-            stroke="var(--bad)"
-            strokeWidth={2}
-            label={{
-              value: `Mål ${fmtNum(targetNox)}`,
-              position: "insideTopRight",
-              fontSize: 11,
-              fontWeight: 600,
-              fill: "var(--bad)",
-            }}
-          />
-        )}
-        <XAxis
-          dataKey="t"
-          type="number"
-          domain={[domain[0], domain[1]]}
-          tickFormatter={tickFmt}
-          tick={{ fontSize: 11, fill: "var(--curve-tick)" }}
-          stroke="var(--curve-grid)"
-        />
-        <YAxis
-          domain={yDomain}
-          width={44}
-          tick={{ fontSize: 11, fill: "var(--curve-tick)" }}
-          stroke="var(--curve-grid)"
-        />
-        <Tooltip content={<CurveTooltip />} />
-        <Line
-          type="monotone"
-          dataKey="other"
-          stroke={OTHER_COLOR}
-          strokeWidth={2.5}
-          dot={{ r: 3.5 }}
-          connectNulls={false}
-          isAnimationActive={false}
-          name="Start / Op2"
-        />
-        <Line
-          type="monotone"
-          dataKey="me"
-          stroke={ME_COLOR}
-          strokeWidth={2.5}
-          dot={{ r: 3.5 }}
-          connectNulls={false}
-          isAnimationActive={false}
-          name="Jag kör"
-        />
-      </LineChart>
-    </ResponsiveContainer>
-  );
-
-
-  // Load curve under the NOx curve: same time axis and period, built
+  // Load line INSIDE the NOx chart, like the red target line but
+  // moving with the logged load: same time axis and period, built
   // from the load logged with the same readings/trims. Context only —
   // low NOx at low load reads differently than low NOx from trimming.
   // No grades and no warning colours on load. Percent is preferred;
@@ -2701,61 +2594,166 @@ function CurveSection({
     ? loadValues[loadValues.length - 1]
     : null;
 
-  const renderLoadChart = () =>
-    loadValues.length === 0 ? null : (
-      <div className="mt-2">
-        <p className="text-sm font-medium text-[var(--dim)]">
-          Last ({loadUnit})
-          {latestLoad != null && (
-            <span className="ml-2 font-mono tabular-nums">
-              senaste {fmtNum(latestLoad)} {loadUnit}
-            </span>
-          )}
-        </p>
-        <div
-          className="mt-1 h-24 w-full rounded-[var(--radius)] bg-[var(--curve-bg)] p-1"
-          role="img"
-          aria-label={`Lastkurva i ${loadUnit} under NOx-kurvan, samma tidsaxel`}
-        >
-          <ResponsiveContainer width="100%" height="100%">
-            <LineChart
-              data={loadRows}
-              margin={{ top: 8, right: 12, bottom: 0, left: 0 }}
-            >
-              <CartesianGrid
-                stroke="var(--curve-grid)"
-                strokeDasharray="3 3"
-              />
-              <XAxis
-                dataKey="t"
-                type="number"
-                domain={[domain[0], domain[1]]}
-                tickFormatter={tickFmt}
-                tick={{ fontSize: 11, fill: "var(--curve-tick)" }}
-                stroke="var(--curve-grid)"
-              />
-              <YAxis
-                domain={loadDomain}
-                width={44}
-                tick={{ fontSize: 11, fill: "var(--curve-tick)" }}
-                stroke="var(--curve-grid)"
-              />
-              <Tooltip content={<LoadTooltip />} />
-              <Line
-                type="monotone"
-                dataKey="load"
-                stroke="#94a3b8"
-                strokeWidth={2}
-                dot={{ r: 3 }}
-                connectNulls={false}
-                isAnimationActive={false}
-                name="Last"
-              />
-            </LineChart>
-          </ResponsiveContainer>
-        </div>
-      </div>
+
+  // Rows for the chart with the load line merged in: exact load where
+  // logged, interpolated between load points up to 3 hours apart so
+  // points without a load value do not break the line, null across
+  // longer gaps and at break rows so the line stops between passes.
+  const chartRows = useMemo(() => {
+    const loadPts = loadRows.filter(
+      (r): r is { t: number; load: number; unit: string } => r.load != null,
     );
+    return rows.map((row) => {
+      const out: typeof row & {
+        loadLine: number | null;
+        loadDisplay: number | null;
+        loadUnitLabel: string;
+      } = { ...row, loadLine: null, loadDisplay: null, loadUnitLabel: loadUnit };
+      if ((row as { isBreak?: boolean }).isBreak || !loadPts.length)
+        return out;
+      const exact = loadPts.find((r) => r.t === row.t);
+      if (exact) {
+        out.loadLine = exact.load;
+        out.loadDisplay = exact.load;
+        return out;
+      }
+      let prev: (typeof loadPts)[number] | null = null;
+      let next: (typeof loadPts)[number] | null = null;
+      for (const r of loadPts) {
+        if (r.t < row.t) prev = r;
+        else if (r.t > row.t) { next = r; break; }
+      }
+      if (prev && next && next.t - prev.t <= GAP_BREAK_MS) {
+        const frac = (row.t - prev.t) / (next.t - prev.t);
+        out.loadLine = prev.load + (next.load - prev.load) * frac;
+      }
+      return out;
+    });
+  }, [rows, loadRows, loadUnit]);
+  const LOAD_COLOR = "#f59e0b";
+
+  // The chart itself, rendered both inline and in the full-screen
+  // view with the same data, breaks and shading.
+  const renderChart = () => (
+    <ResponsiveContainer width="100%" height="100%">
+             <LineChart data={chartRows} margin={{ top: 22, right: 4, bottom: 0, left: 0 }}>
+
+        <CartesianGrid stroke="var(--curve-grid)" strokeDasharray="3 3" />
+        {windowShifts.flatMap((s) => {
+          const timing = shiftTiming(s.start_at);
+          const first = s.first_operator;
+          const second = secondOperator(first);
+          return [
+            <ReferenceArea
+              key={`a-${s.id}`}
+              x1={timing.start.getTime()}
+              x2={timing.swap.getTime()}
+              fill={first === "me" ? meHex : OTHER_HEX}
+              fillOpacity={0.07}
+            />,
+            <ReferenceArea
+              key={`b-${s.id}`}
+              x1={timing.swap.getTime()}
+              x2={timing.end.getTime()}
+              fill={second === "me" ? meHex : OTHER_HEX}
+              fillOpacity={0.07}
+            />,
+            <ReferenceLine
+              key={`swap-${s.id}`}
+              x={timing.swap.getTime()}
+              stroke="var(--curve-tick)"
+              strokeDasharray="4 4"
+              label={{
+                value: "Byte",
+                position: "insideTopRight",
+                                offset: 10,
+
+                fontSize: 11,
+                fill: "var(--curve-tick)",
+              }}
+            />,
+          ];
+        })}
+        {showTarget && (
+          <ReferenceLine
+            yAxisId="nox"
+            y={targetNox}
+            stroke="var(--bad)"
+            strokeWidth={2}
+            label={{
+              value: `Mål ${fmtNum(targetNox)}`,
+              position: "insideTopRight",
+              fontSize: 11,
+              fontWeight: 600,
+              fill: "var(--bad)",
+            }}
+          />
+        )}
+        <XAxis
+          dataKey="t"
+          type="number"
+          domain={[domain[0], domain[1]]}
+          tickFormatter={tickFmt}
+          tick={{ fontSize: 11, fill: "var(--curve-tick)" }}
+          stroke="var(--curve-grid)"
+        />
+        <YAxis
+          yAxisId="nox"
+          domain={yDomain}
+          width={44}
+          tick={{ fontSize: 11, fill: "var(--curve-tick)" }}
+          stroke="var(--curve-grid)"
+        />
+        {loadValues.length > 0 && (
+          <YAxis
+            yAxisId="load"
+            orientation="right"
+            domain={loadDomain}
+            width={40}
+            tick={{ fontSize: 10, fill: LOAD_COLOR }}
+            stroke="var(--curve-grid)"
+          />
+        )}
+        <Tooltip content={<CurveTooltip />} />
+        <Line
+          yAxisId="nox"
+          type="monotone"
+          dataKey="other"
+          stroke={OTHER_COLOR}
+          strokeWidth={2.5}
+          dot={{ r: 3.5 }}
+          connectNulls={false}
+          isAnimationActive={false}
+          name="Start / Op2"
+        />
+        <Line
+          yAxisId="nox"
+          type="monotone"
+          dataKey="me"
+          stroke={ME_COLOR}
+          strokeWidth={2.5}
+          dot={{ r: 3.5 }}
+          connectNulls={false}
+          isAnimationActive={false}
+          name="Jag kör"
+        />
+        {loadValues.length > 0 && (
+          <Line
+            yAxisId="load"
+            type="monotone"
+            dataKey="loadLine"
+            stroke={LOAD_COLOR}
+            strokeWidth={2.5}
+            dot={{ r: 3 }}
+            connectNulls={false}
+            isAnimationActive={false}
+            name="Last"
+          />
+        )}
+      </LineChart>
+    </ResponsiveContainer>
+  );
+
 
   const legend = (
     <div className="flex flex-wrap gap-x-4 gap-y-1 text-sm">
@@ -2796,6 +2794,16 @@ function CurveSection({
           />
           Mål {fmtNum(targetNox)}
         </button>
+      )}
+      {loadValues.length > 0 && (
+        <span className="inline-flex items-center gap-2">
+          <span
+            aria-hidden="true"
+            className="inline-block h-[3px] w-6 rounded"
+            style={{ background: LOAD_COLOR }}
+          />
+          Last{latestLoad != null ? ` ${fmtNum(latestLoad)} ${loadUnit}` : ""}
+        </span>
       )}
       <span className="ml-auto text-[var(--dim)]">{unit}</span>
     </div>
@@ -3007,7 +3015,6 @@ function CurveSection({
             >
               {renderChart()}
             </div>
-            {renderLoadChart()}
             {statsLine}
           </>
         )}
@@ -3045,7 +3052,6 @@ function CurveSection({
           >
             {renderChart()}
           </div>
-          {renderLoadChart()}
           {statsLine && <div className="mt-2">{statsLine}</div>}
         </div>
       )}
@@ -9688,32 +9694,16 @@ export function App() {
   // the entry is sent back unchanged.
   const [pendingAfter, setPendingAfter] = useState<Record<number, string>>({});
   const [pendingErrorId, setPendingErrorId] = useState<number | null>(null);
+  const [pendingSaveErrorId, setPendingSaveErrorId] = useState<number | null>(
+    null,
+  );
 
   const fillAfter = useMutation({
+    // Patch ONLY nox_after. Sending every field back unchanged meant
+    // one stale or invalid field (operator, load, ...) could make the
+    // whole update fail, and the error was shown as "skriv en siffra".
     mutationFn: async (payload: { entry: Entry; noxAfter: number }) =>
-      await api.updateEntry({
-        id: payload.entry.id,
-        occurredAt: payload.entry.occurred_at,
-        change: payload.entry.change,
-        noxBefore: payload.entry.nox_before,
-        noxAfter: payload.noxAfter,
-        unit: payload.entry.unit === "ppm" ? "ppm" : "mg/Nm³",
-        o2: payload.entry.o2,
-        loadPct: payload.entry.load_pct,
-        loadTsd: payload.entry.load_tsd,
-        espNorthO2: payload.entry.esp_north_o2,
-        espNorthCo: payload.entry.esp_north_co,
-        espMidO2: payload.entry.esp_mid_o2,
-        espMidCo: payload.entry.esp_mid_co,
-        espSouthO2: payload.entry.esp_south_o2,
-        espSouthCo: payload.entry.esp_south_co,
-        liquorTsPct: payload.entry.liquor_ts_pct,
-        liquorTemp: payload.entry.liquor_temp,
-        operator: payload.entry.operator,
-        oilActive: payload.entry.oil_active,
-        load: payload.entry.load,
-        note: payload.entry.note,
-      }),
+      await api.updateEntry({ id: payload.entry.id, noxAfter: payload.noxAfter }),
     onSuccess: (_data, payload) => {
       setPendingAfter((prev) => {
         const next = { ...prev };
@@ -9721,11 +9711,12 @@ export function App() {
         return next;
       });
       setPendingErrorId(null);
+      setPendingSaveErrorId(null);
       // The after-value arriving is a fresh green result when it
       // lands on or under the target.
       noteLoggedNox(payload.noxAfter, payload.entry.unit);
     },
-    onError: (_error, payload) => setPendingErrorId(payload.entry.id),
+    onError: (_error, payload) => setPendingSaveErrorId(payload.entry.id),
     onSettled: invalidate,
   });
 
@@ -9733,10 +9724,12 @@ export function App() {
     const raw = pendingAfter[entry.id] ?? "";
     const value = parseNum(raw);
     if (value == null) {
+      setPendingSaveErrorId(null);
       setPendingErrorId(entry.id);
       return;
     }
     setPendingErrorId(null);
+    setPendingSaveErrorId(null);
     fillAfter.mutate({ entry, noxAfter: value });
   }
 
@@ -11419,6 +11412,15 @@ export function App() {
                         className="mt-2 text-sm font-medium text-[var(--warn)]"
                       >
                         Skriv NOx efter som en siffra, t.ex. 150.
+                      </p>
+                    )}
+                    {pendingSaveErrorId === entry.id && (
+                      <p
+                        role="alert"
+                        className="mt-2 text-sm font-medium text-[var(--warn)]"
+                      >
+                        Det gick inte att spara NOx efter — värdet är inte
+                        sparat. Försök igen.
                       </p>
                     )}
                   </li>
@@ -13238,6 +13240,11 @@ export function App() {
                         {pendingErrorId === entry.id && (
                           <p role="alert" className="mt-2 text-sm font-medium text-[var(--warn)]">
                             Skriv NOx efter som en siffra, t.ex. 150.
+                          </p>
+                        )}
+                        {pendingSaveErrorId === entry.id && (
+                          <p role="alert" className="mt-2 text-sm font-medium text-[var(--warn)]">
+                            Det gick inte att spara NOx efter — värdet är inte sparat. Försök igen.
                           </p>
                         )}
                       </div>
