@@ -4987,7 +4987,6 @@ function DriftNoticesSection({
               ref={photoInputRef}
               type="file"
               accept="image/*"
-              capture="environment"
               multiple
               className="hidden"
               aria-label="Välj foton av objekten eller ventilerna"
@@ -5026,6 +5025,16 @@ function DriftNoticesSection({
                   : fPhotos.length > 0
                     ? `Ta foto med bakkameran (${fPhotos.length}/${DRIFT_PHOTO_MAX})`
                     : "Ta foto med bakkameran"}
+              </button>
+            )}
+            {fPhotos.length < DRIFT_PHOTO_MAX && (
+              <button
+                type="button"
+                disabled={photoBusy}
+                onClick={() => photoInputRef.current?.click()}
+                className="mt-2 w-full rounded-[var(--radius)] border border-[var(--border)] px-4 py-3 font-medium disabled:opacity-50"
+              >
+                Välj från galleri / filer
               </button>
             )}
             {fPhotos.length >= DRIFT_PHOTO_MAX && (
@@ -6840,7 +6849,6 @@ function BrytLasSection({ photoBanMode }: { photoBanMode: boolean }) {
                 ref={photoInputRef}
                 type="file"
                 accept="image/*"
-                capture="environment"
                 className="hidden"
                 aria-label="Välj foto av bryt-och-lås-pappret"
                 onChange={(event: ChangeEvent<HTMLInputElement>) => {
@@ -6860,6 +6868,14 @@ function BrytLasSection({ photoBanMode }: { photoBanMode: boolean }) {
                   : localPhoto
                     ? "Ta nytt foto av pappret"
                     : "Ta foto av pappret med bakkameran"}
+              </button>
+              <button
+                type="button"
+                disabled={photoBusy}
+                onClick={() => photoInputRef.current?.click()}
+                className="mt-2 w-full rounded-[var(--radius)] border border-[var(--border)] bg-[var(--surface)] px-4 py-3 font-semibold disabled:opacity-50"
+              >
+                Välj från galleri / filer
               </button>
               {localPhoto && (
                 <div className="mt-3 rounded-[var(--radius)] border border-[var(--border)] bg-[var(--surface)] p-2">
@@ -11474,7 +11490,6 @@ export function App() {
               ref={aiPhotoInputRef}
               type="file"
               accept="image/*"
-              capture="environment"
               className="hidden"
               aria-label="Välj foto av processbilden för AI-förslaget"
               onChange={onAiPhotoPicked}
@@ -11483,7 +11498,6 @@ export function App() {
               ref={aiPhoto2InputRef}
               type="file"
               accept="image/*"
-              capture="environment"
               className="hidden"
               aria-label="Välj foto av lufttrycken för AI-förslaget"
               onChange={onAiPhoto2Picked}
@@ -11522,6 +11536,22 @@ export function App() {
                 className="flex-1 rounded-[var(--radius)] border border-[var(--border)] px-4 py-2.5 font-semibold disabled:opacity-50"
               >
                 Foto av lufttrycken (valfritt)
+              </button>
+              <button
+                type="button"
+                disabled={getAiSuggestion.isPending || aiPhotoBusy}
+                onClick={() => aiPhotoInputRef.current?.click()}
+                className="flex-1 rounded-[var(--radius)] border border-[var(--border)] px-4 py-2.5 font-semibold disabled:opacity-50"
+              >
+                Processbild från galleri / filer
+              </button>
+              <button
+                type="button"
+                disabled={getAiSuggestion.isPending || aiPhotoBusy}
+                onClick={() => aiPhoto2InputRef.current?.click()}
+                className="flex-1 rounded-[var(--radius)] border border-[var(--border)] px-4 py-2.5 font-semibold disabled:opacity-50"
+              >
+                Lufttryck från galleri / filer
               </button>
                 </>
               )}
@@ -11631,7 +11661,6 @@ export function App() {
               ref={photoInputRef}
               type="file"
               accept="image/*"
-              capture="environment"
               className="hidden"
               aria-label="Välj foto av processbilden"
               onChange={onPhotoPicked}
@@ -11647,6 +11676,14 @@ export function App() {
                 : photoBusy
                   ? "Förbereder fotot…"
                   : "Ta foto av processbilden (bakkamera)"}
+            </button>
+            <button
+              type="button"
+              disabled={photoSelf == null || photoBusy || readPhoto.isPending}
+              onClick={() => photoInputRef.current?.click()}
+              className="mt-2 w-full rounded-[var(--radius)] border border-[var(--border)] px-4 py-3 font-semibold disabled:opacity-50"
+            >
+              Välj från galleri / filer
             </button>
             {photoSelf == null && (
               <p className="mt-2 text-sm text-[var(--dim)]">
