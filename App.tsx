@@ -393,6 +393,81 @@ function TeamPicker({
   );
 }
 
+
+// --- Lagrotation och extra-pass-förslag -------------------------------
+// Görans idé: appen ska känna av när man är ute extra och föreslå rätt
+// skift — men aldrig byta tyst. Förslaget bekräftas med ett tryck.
+//
+// Rotationen är lag D:s 6-veckorscykel, förankrad måndag 21 dec 2026
+// = vecka 1, nominella schematider (som på pappret):
+//   Vecka 1: mån–ons 22–06, tor–fre 14–22, helg ledig
+//   Vecka 2: mån–fre 06–14, lör–sön 06–18
+//   Vecka 3–4: ledigt
+//   Vecka 5: mån 12–22, tis–ons 14–22, tor–fre 22–06, lör–sön 18–06
+//   Vecka 6: ledigt
+// ANTAGANDE för andra lag: A–F förskjuts en vecka per bokstav i
+// ordning, med D som ankare. Det är en gissning — bara D är verifierad
+// mot Görans schema. Stämmer det inte för ett annat lag är förslaget
+// ändå bara ett förslag som operatören bekräftar eller avfärdar.
+//
+// Passfönstret räknas från 30 min före nominell start till 30 min före
+// nominellt slut, eftersom skiftbytet sker en halvtimme före heltimmarna
+// (samma tider som rota-fönstren i shiftTiming).
+const ROTATION_ANCHOR_MONDAY = new Date(2026, 11, 21); // mån 21 dec 2026
+// [starttimme, sluttimme] nominellt, sluttimme > 24 = nästa dygn.
+// Index: vecka 0–5, dag mån=0 … sön=6. null = ledig dag.
+const ROTATION_WEEKS: (readonly [number, number] | null)[][] = [
+  [[22, 30], [22, 30], [22, 30], [14, 22], [14, 22], null, null],
+  [[6, 14], [6, 14], [6, 14], [6, 14], [6, 14], [6, 18], [6, 18]],
+  [null, null, null, null, null, null, null],
+  [null, null, null, null, null, null, null],
+  [[12, 22], [14, 22], [14, 22], [22, 30], [22, 30], [18, 30], [18, 30]],
+  [null, null, null, null, null, null, null],
+];
+
+function ordinaryPassAt(
+  team: ShiftTeam,
+  now: Date,
+): { start: Date; end: Date } | null {
+  const teamOffset = SHIFT_TEAMS.indexOf(team) - SHIFT_TEAMS.indexOf("D");
+  // Ett pass som började i går kväll kan fortfarande pågå (nattpass).
+  for (let dayOffset = -1; dayOffset <= 0; dayOffset++) {
+    const day = new Date(
+      now.getFullYear(),
+      now.getMonth(),
+      now.getDate() + dayOffset,
+    );
+    const monday = new Date(day);
+    monday.setDate(day.getDate() - ((day.getDay() + 6) % 7));
+    const weeksSinceAnchor = Math.round(
+      (monday.getTime() - ROTATION_ANCHOR_MONDAY.getTime()) /
+        (7 * 24 * 3600_000),
+    );
+    const weekIndex =
+      (((weeksSinceAnchor + teamOffset) % 6) + 6) % 6;
+    const slot = ROTATION_WEEKS[weekIndex][(day.getDay() + 6) % 7];
+    if (!slot) continue;
+    const start = new Date(
+      day.getFullYear(),
+      day.getMonth(),
+      day.getDate(),
+      slot[0],
+      -30,
+    );
+    const end = new Date(
+      day.getFullYear(),
+      day.getMonth(),
+      day.getDate(),
+      slot[1],
+      -30,
+    );
+    if (now.getTime() >= start.getTime() && now.getTime() < end.getTime()) {
+      return { start, end };
+    }
+  }
+  return null;
+}
+
 // The mill's NOx target in mg/Nm³ — the red line on the curve.
 // 160 until the operator sets his own mill's target, either in the
 // first-use "Kom igång" box, by tapping "Mål …" in the curve legend,
@@ -9885,6 +9960,101 @@ export function App() {
     onSettled: invalidate,
   });
 
+
+  // --- Extra-pass-förslag ----------------------------------------------
+  // När inget pass är startat som täcker nu föreslår appen att starta
+  // ett: ordinarie pass för eget lag om rotationen säger att laget
+  // jobbar nu, annars ett extra pass där operatören väljer vilket lag
+  // han kör för. Appen byter aldrig tyst — ett tryck bekräftar, och
+  // användarens eget lag i inställningarna rörs inte. Avfärdas
+  // förslaget tystnar det resten av passperioden (rota-fönstret).
+  const [suggestionTeam, setSuggestionTeam] = useState<ShiftTeam | null>(
+    null,
+  );
+  const [suggestionFirstOperator, setSuggestionFirstOperator] = useState<
+    "me" | "other"
+  >("me");
+  const [suggestionError, setSuggestionError] = useState("");
+  const [suggestionDismissedKey, setSuggestionDismissedKey] = useState<
+    string | null
+  >(() => {
+    try {
+      return window.localStorage.getItem("easyop-pass-forslag-avfardat");
+    } catch {
+      return null;
+    }
+  });
+
+  const startSuggestedShift = useMutation({
+    mutationFn: (body: Parameters<typeof api.addShift>[0]) =>
+      api.addShift(body),
+    onSuccess: () => setSuggestionError(""),
+    onError: () =>
+      setSuggestionError("Det gick inte att starta passet. Försök igen."),
+    onSettled: invalidate,
+  });
+
+  const passSuggestion = useMemo(() => {
+    if (!settingsQuery.isSuccess || !shiftsQuery.isSuccess) return null;
+    if (!myTeam || !SHIFT_TEAMS.includes(myTeam as ShiftTeam)) return null;
+    const now = new Date(nowMs);
+    const activePass = shifts.some((shift) => {
+      const timing = shiftTiming(shift.start_at);
+      return timing.start.getTime() <= nowMs && nowMs < timing.end.getTime();
+    });
+    if (activePass) return null;
+    const dismissKey = shiftTiming(now.toISOString()).start.toISOString();
+    if (suggestionDismissedKey === dismissKey) return null;
+    const ordinary = ordinaryPassAt(myTeam as ShiftTeam, now);
+    return {
+      kind: ordinary ? ("ordinary" as const) : ("extra" as const),
+      ordinary,
+      dismissKey,
+    };
+  }, [
+    settingsQuery.isSuccess,
+    shiftsQuery.isSuccess,
+    myTeam,
+    shifts,
+    nowMs,
+    suggestionDismissedKey,
+  ]);
+
+  function dismissPassSuggestion() {
+    if (!passSuggestion) return;
+    setSuggestionDismissedKey(passSuggestion.dismissKey);
+    try {
+      window.localStorage.setItem(
+        "easyop-pass-forslag-avfardat",
+        passSuggestion.dismissKey,
+      );
+    } catch {
+      // localStorage kan vara blockerad; avfärdandet gäller ändå
+      // så länge appen är öppen.
+    }
+  }
+
+  function confirmPassSuggestion() {
+    if (!passSuggestion) return;
+    const team =
+      passSuggestion.kind === "ordinary"
+        ? (myTeam as ShiftTeam)
+        : suggestionTeam;
+    if (!team) {
+      setSuggestionError("Välj vilket lag du kör för först.");
+      return;
+    }
+    setSuggestionError("");
+    startSuggestedShift.mutate({
+      startAt: new Date().toISOString(),
+      firstOperator: suggestionFirstOperator,
+      shiftTeam: team,
+      startNox: null,
+      unit: "mg/Nm³",
+      note: passSuggestion.kind === "extra" ? "Extra pass" : null,
+    });
+  }
+
   // --- Ta bort senaste loggningen ------------------------------------
   // One button on the "Senaste" row at the top removes the log he
   // entered last — reading or trim, whichever was saved most
@@ -11216,6 +11386,95 @@ export function App() {
           <p aria-live="polite" className="mt-2 text-sm font-medium">
             {latestDeletedNotice}
           </p>
+        )}
+
+        {/* Extra-pass-förslag: inget pass startat som täcker nu.
+            Ordinarie pass för eget lag föreslås rakt av; annars ser
+            det ut som ett extra pass och operatören väljer lag.
+            Aldrig ett tyst byte — ett tryck bekräftar. */}
+        {passSuggestion && (
+          <section
+            aria-label="Förslag att starta pass"
+            className="mt-4 rounded-[var(--radius)] border border-[var(--border)] bg-[var(--surface)] p-4"
+          >
+            <h2 className="text-lg font-semibold">
+              {passSuggestion.kind === "ordinary"
+                ? "Ordinarie pass"
+                : "Extra pass?"}
+            </h2>
+            <p className="mt-1 text-sm text-[var(--dim)]">
+              {passSuggestion.kind === "ordinary" && passSuggestion.ordinary
+                ? `Lag ${myTeam} har ordinarie pass nu, till kl ${fmtTime(passSuggestion.ordinary.end)}. Vill du starta passet?`
+                : `Det här ser ut som ett extra pass — lag ${myTeam} har inget ordinarie pass nu. Vilket lag kör du för? Ditt eget lag i inställningarna ändras inte.`}
+            </p>
+            {passSuggestion.kind === "extra" && (
+              <div className="mt-3">
+                <TeamPicker
+                  value={suggestionTeam}
+                  onPick={(team) => {
+                    setSuggestionTeam(team);
+                    setSuggestionError("");
+                  }}
+                />
+              </div>
+            )}
+            <div className="mt-3">
+              <span className={labelCls}>Vem kör först?</span>
+              <div
+                className="flex flex-wrap gap-2"
+                role="group"
+                aria-label="Vem kör först"
+              >
+                <button
+                  type="button"
+                  aria-pressed={suggestionFirstOperator === "me"}
+                  onClick={() => setSuggestionFirstOperator("me")}
+                  className={`rounded-full border px-3 py-2 text-sm font-medium ${suggestionFirstOperator === "me" ? "border-[var(--accent)] bg-[var(--accent)] text-[var(--on-accent)]" : "border-[var(--border)]"}`}
+                >
+                  <OperatorSwatch op="me" /> Jag kör först
+                </button>
+                <button
+                  type="button"
+                  aria-pressed={suggestionFirstOperator === "other"}
+                  onClick={() => setSuggestionFirstOperator("other")}
+                  className={`rounded-full border px-3 py-2 text-sm font-medium ${suggestionFirstOperator === "other" ? "border-[var(--accent)] bg-[var(--accent)] text-[var(--on-accent)]" : "border-[var(--border)]"}`}
+                >
+                  <OperatorSwatch op="other" /> Op2 kör först
+                </button>
+              </div>
+            </div>
+            {suggestionError && (
+              <p role="alert" className="mt-2 font-medium text-[var(--warn)]">
+                {suggestionError}
+              </p>
+            )}
+            <div className="mt-3 flex flex-wrap gap-2">
+              <button
+                type="button"
+                onClick={confirmPassSuggestion}
+                disabled={
+                  startSuggestedShift.isPending ||
+                  (passSuggestion.kind === "extra" && !suggestionTeam)
+                }
+                className="rounded-[var(--radius)] bg-[var(--accent)] px-4 py-2 font-semibold text-[var(--on-accent)] disabled:opacity-50"
+              >
+                {startSuggestedShift.isPending
+                  ? "Startar…"
+                  : passSuggestion.kind === "ordinary"
+                    ? `Starta pass för lag ${myTeam}`
+                    : suggestionTeam
+                      ? `Starta extra pass för lag ${suggestionTeam}`
+                      : "Välj lag först"}
+              </button>
+              <button
+                type="button"
+                onClick={dismissPassSuggestion}
+                className="rounded-[var(--radius)] border border-[var(--border)] px-4 py-2 font-medium"
+              >
+                Inte nu
+              </button>
+            </div>
+          </section>
         )}
 
         {/* Hourly logging reminder: an hour since the latest log in
