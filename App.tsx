@@ -1403,7 +1403,7 @@ const PENDING_REMIND_MS = 50 * 60_000;
 // trim without a manually filled nox_after, the first ordinary
 // reading in the same unit at least 40 minutes after the trim (the
 // boiler needs ~50 minutes to respond; 40 is the lower bound so an
-// hourly log a little early still counts) and within 4 hours is
+// hourly log a little early still counts) and within 6 hours is
 // shown as the trim's after-value, marked "(auto)". It is computed
 // in the app from existing readings and never written to the
 // database — writing nox_after is denied by RLS for trims created
@@ -1415,7 +1415,7 @@ const PENDING_REMIND_MS = 50 * 60_000;
 // the trim's before → after pair (stats, best trim, no longer
 // pending) without double-counting the same reading.
 const AUTO_AFTER_MIN_MS = 40 * 60_000;
-const AUTO_AFTER_MAX_MS = 4 * 3600_000;
+const AUTO_AFTER_MAX_MS = 6 * 3600_000;
 
 type EntryWithAutoAfter = Entry & {
   auto_nox_after: number | null;
