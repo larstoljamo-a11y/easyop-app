@@ -4794,6 +4794,10 @@ function DriftNoticesSection({
       setFormError("Skriv en beskrivning av vad notisen gäller.");
       return;
     }
+    if (fTeams.length === 0) {
+      setFormError("Välj minst ett skiftlag som ska se notisen.");
+      return;
+    }
     setFormError("");
     addNotice.mutate({
       positionNumber: fPosition.trim() === "" ? null : fPosition.trim(),
@@ -4953,7 +4957,11 @@ function DriftNoticesSection({
                       type="button"
                       onClick={() =>
                         setFTeams((prev) =>
-                          prev.includes(team) ? prev.filter((t) => t !== team) : [...prev, team]
+                          prev.includes(team)
+                            ? prev.length > 1
+                              ? prev.filter((t) => t !== team)
+                              : prev
+                            : [...prev, team]
                         )
                       }
                       className={`rounded-[var(--radius)] border px-3 py-2 text-sm font-medium ${
@@ -4967,15 +4975,9 @@ function DriftNoticesSection({
                   );
                 })}
               </div>
-              {fTeams.length > 0 && (
-                <button
-                  type="button"
-                  onClick={() => setFTeams([])}
-                  className="mt-2 text-sm font-medium text-[var(--dim)] underline"
-                >
-                  Rensa skiftlag ({fTeams.join(", ")})
-                </button>
-              )}
+              <p className="mt-2 text-sm text-[var(--dim)]">
+                Valt: {fTeams.join(", ")}. Minst ett skiftlag måste vara valt.
+              </p>
             </div>
 
           {!photoBanMode && (
