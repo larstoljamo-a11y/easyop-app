@@ -79,7 +79,7 @@ export const api = {
    return { entries: (data ?? []).map((r: any) => ({
 
       ...r,
-      operator: r.user_id === id ? "me" : "other",
+      operator: ["start","me","other"].includes(r.operator) ? r.operator : r.user_id === id ? "me" : "other",
       shiftTeam: r.shift_team,
       noxBefore: r.nox_before,
       noxAfter: r.nox_after,
@@ -106,7 +106,7 @@ export const api = {
     const { data, error } = await supabase.from("trim_entries").insert({
       user_id: id,
       shift_team: input.shiftTeam ?? null,
-      operator: "me",
+      operator: input.operator ?? "me",
       change: input.change,
       nox_before: input.noxBefore,
       nox_after: input.noxAfter ?? null,
@@ -134,9 +134,26 @@ export const api = {
   async updateEntry(input: any) {
     const patch: any = {};
     if ("noxAfter" in input) patch.nox_after = input.noxAfter;
+    if ("noxBefore" in input) patch.nox_before = input.noxBefore;
     if ("change" in input) patch.change = input.change;
     if ("note" in input) patch.note = input.note;
     if ("shiftTeam" in input) patch.shift_team = input.shiftTeam;
+    if ("operator" in input) patch.operator = input.operator;
+    if ("unit" in input) patch.unit = input.unit;
+    if ("o2" in input) patch.o2 = input.o2;
+    if ("loadPct" in input) patch.load_pct = input.loadPct;
+    if ("loadTsd" in input) patch.load_tsd = input.loadTsd;
+    if ("liquorTsPct" in input) patch.liquor_ts_pct = input.liquorTsPct;
+    if ("liquorTemp" in input) patch.liquor_temp = input.liquorTemp;
+    if ("espNorthO2" in input) patch.esp_north_o2 = input.espNorthO2;
+    if ("espNorthCo" in input) patch.esp_north_co = input.espNorthCo;
+    if ("espMidO2" in input) patch.esp_mid_o2 = input.espMidO2;
+    if ("espMidCo" in input) patch.esp_mid_co = input.espMidCo;
+    if ("espSouthO2" in input) patch.esp_south_o2 = input.espSouthO2;
+    if ("espSouthCo" in input) patch.esp_south_co = input.espSouthCo;
+    if ("oilActive" in input) patch.oil_active = Boolean(input.oilActive);
+    if ("load" in input) patch.load = input.load;
+    if ("occurredAt" in input) patch.occurred_at = input.occurredAt;
     const { data, error } = await supabase.from("trim_entries").update(patch).eq("id", input.id).select().single();
     if (error) throw error;
     return data;
@@ -155,7 +172,7 @@ export const api = {
         return { readings: (data ?? []).map((r: any) => ({
 
       ...r,
-      operator: r.operator === "start" ? "start" : r.user_id === id ? "me" : "other",
+      operator: ["start","me","other"].includes(r.operator) ? r.operator : r.user_id === id ? "me" : "other",
       shiftTeam: r.shift_team,
       noxValue: r.nox_value,
       loadPct: r.load_pct,
@@ -207,6 +224,21 @@ export const api = {
     if ("noxValue" in input) patch.nox_value = input.noxValue;
     if ("note" in input) patch.note = input.note;
     if ("occurredAt" in input) patch.occurred_at = input.occurredAt;
+    if ("operator" in input) patch.operator = input.operator;
+    if ("shiftTeam" in input) patch.shift_team = input.shiftTeam;
+    if ("unit" in input) patch.unit = input.unit;
+    if ("o2" in input) patch.o2 = input.o2;
+    if ("loadPct" in input) patch.load_pct = input.loadPct;
+    if ("loadTsd" in input) patch.load_tsd = input.loadTsd;
+    if ("liquorTsPct" in input) patch.liquor_ts_pct = input.liquorTsPct;
+    if ("liquorTemp" in input) patch.liquor_temp = input.liquorTemp;
+    if ("espNorthO2" in input) patch.esp_north_o2 = input.espNorthO2;
+    if ("espNorthCo" in input) patch.esp_north_co = input.espNorthCo;
+    if ("espMidO2" in input) patch.esp_mid_o2 = input.espMidO2;
+    if ("espMidCo" in input) patch.esp_mid_co = input.espMidCo;
+    if ("espSouthO2" in input) patch.esp_south_o2 = input.espSouthO2;
+    if ("espSouthCo" in input) patch.esp_south_co = input.espSouthCo;
+    if ("oilActive" in input) patch.oil_active = Boolean(input.oilActive);
     const { data, error } = await supabase.from("nox_readings").update(patch).eq("id", input.id).select().single();
     if (error) throw error;
     return data;
@@ -246,6 +278,21 @@ export const api = {
       note: input.note ?? null,
     }).select().single();
     if (error) throw error;
+    // Kurvan byggs av nox_readings, så startvärdet läggs även som
+    // avläsning vid passets start med förste operatören — annars
+    // syns pass-start-NOx aldrig på kurvan.
+    if (input.startNox != null && input.startNox !== "") {
+      const { error: readingError } = await supabase.from("nox_readings").insert({
+        user_id: id,
+        shift_team: input.shiftTeam ?? null,
+        operator: input.firstOperator ?? "me",
+        nox_value: input.startNox,
+        unit: input.unit ?? "mg/Nm³",
+        note: "Pass-start",
+        occurred_at: input.startAt,
+      });
+      if (readingError) throw readingError;
+    }
     return data;
   },
 
