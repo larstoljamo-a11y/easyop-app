@@ -4612,7 +4612,7 @@ function DriftNoticesSection({
   const [fPosition, setFPosition] = useState("");
   const [fDescription, setFDescription] = useState("");
   const [fCategory, setFCategory] = useState<DriftCategory>("Övrig drift");
-   const [fTeams, setFTeams] = useState<string[]>([]);
+   const [fTeams, setFTeams] = useState<string[]>([...SHIFT_TEAMS]);
 
   const [fPhotos, setFPhotos] = useState<PhotoPayload[]>([]);
   const [photoBusy, setPhotoBusy] = useState(false);
@@ -4659,7 +4659,7 @@ function DriftNoticesSection({
       setFormOpen(false);
       setFPosition("");
       setFDescription("");
-           setFTeams([]);
+           setFTeams([...SHIFT_TEAMS]);
 
      
       revokeFPhotos(fPhotos);
@@ -4686,7 +4686,7 @@ function DriftNoticesSection({
     setFPosition("");
     setFDescription("");
     setFCategory("Övrig drift");
-       setFTeams(myTeam ? [myTeam] : []);
+       setFTeams([...SHIFT_TEAMS]);
 
     revokeFPhotos(fPhotos);
     setFPhotos([]);
@@ -4942,9 +4942,9 @@ function DriftNoticesSection({
               </div>
             </div>
  <div className="mt-4">
-              <span className={labelClsLocal}>Skiftlag (välj ett eller flera)</span>
+              <span className={labelClsLocal}>Skiftlag som ska se notisen (alla förvalda)</span>
               <div className="mt-1 flex flex-wrap gap-2">
-                            {["A", "B", "C", "D", "E"].map((team) => {
+                            {SHIFT_TEAMS.map((team) => {
 
                   const active = fTeams.includes(team);
                   return (
