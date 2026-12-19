@@ -1393,6 +1393,13 @@ const CO_TREND_MIN_RISE = 300;
 const CO_TREND_MAX_SPAN_MS = 4 * 3600_000;
 const CO_TREND_MAX_AGE_MS = 3 * 3600_000;
 
+// A CO value only counts as current for this long. Without a limit,
+// a lane that was not logged on tonight's pass keeps warning on
+// last night's peak (seen 19 Dec: Mitten 4 052 ppm from the night
+// before, while Norr/Söder logged tonight were low). Six hours
+// covers a pass half even when CO is not logged every hour.
+const CO_FRESH_MAX_AGE_MS = 6 * 3600_000;
+
 // A trim's after-value is due about this long after the trim — the
 // boiler needs roughly 50 minutes to show the result. A pending trim
 // older than this gets the reminder at the top of the page.
@@ -10906,7 +10913,10 @@ export function App() {
     readings.forEach((r) =>
       consider(r.occurred_at, r.esp_north_co, r.esp_mid_co, r.esp_south_co),
     );
-    const high = lanes.filter((l) => isHighCoValue(l.co));
+    const now = Date.now();
+    const high = lanes.filter(
+      (l) => isHighCoValue(l.co) && now - l.at <= CO_FRESH_MAX_AGE_MS,
+    );
     return high.length
       ? `Varning — hög CO: ${high
           .map((l) => `Elfilter ${l.name} ${fmtNum(l.co as number)} ppm`)
@@ -11030,11 +11040,22 @@ export function App() {
     readings.forEach((r) =>
       consider(r.occurred_at, r.esp_north_co, r.esp_mid_co, r.esp_south_co),
     );
-    const known = lanes.filter(
+    const allKnown = lanes.filter(
       (l): l is { name: string; co: number; at: number } => l.co != null,
     );
-    if (known.length === 0) {
+    if (allKnown.length === 0) {
       return { status: "none" as const, detail: "Ingen CO loggad ännu" };
+    }
+    // Only fresh values count as current status; an old peak from a
+    // previous pass must not keep warning (see CO_FRESH_MAX_AGE_MS).
+    const now = Date.now();
+    const known = allKnown.filter((l) => now - l.at <= CO_FRESH_MAX_AGE_MS);
+    if (known.length === 0) {
+      const latest = allKnown.reduce((a, b) => (b.at > a.at ? b : a));
+      return {
+        status: "none" as const,
+        detail: `Ingen färsk CO — senaste ${fmtWhen(new Date(latest.at).toISOString())}`,
+      };
     }
     const highest = known.reduce((a, b) => (b.co > a.co ? b : a));
     if (isHighCoValue(highest.co)) {
