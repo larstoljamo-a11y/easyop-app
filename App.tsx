@@ -4,9 +4,12 @@
 // the NOx reading before it, plus O2/CO per elfilter (Norr, Mitten,
 // Söder) and the liquor's TS content and temperature. NOx after the
 // trim is not visible right away — the boiler takes ~50 min to
-// respond — so it is optional when logging and is filled in later,
-// either by editing the entry or with the quick-fill right in the log
-// list; until then the entry is marked "Väntar på NOx efter". The
+// respond — so it is optional when logging. The first ordinary NOx
+// reading 40 min–4 h after the trim is picked up automatically as
+// the after-value, marked "(auto)" (computed in the app, never
+// written to the database); a manually filled value — by editing
+// the entry or with the quick-fill in the log list — always wins.
+// Until either exists the entry is marked "Väntar på NOx efter". The
 // latest completed result leads the page as a big before → after
 // readout; below it, running stats and the full log history. The
 // details under that readout — what was changed, the context and the
@@ -1395,6 +1398,92 @@ const CO_TREND_MAX_AGE_MS = 3 * 3600_000;
 // older than this gets the reminder at the top of the page.
 const PENDING_REMIND_MS = 50 * 60_000;
 
+// Automatic NOx efter: a separate after-value entry is often
+// unnecessary because the operator logs NOx as usual anyway. For a
+// trim without a manually filled nox_after, the first ordinary
+// reading in the same unit at least 40 minutes after the trim (the
+// boiler needs ~50 minutes to respond; 40 is the lower bound so an
+// hourly log a little early still counts) and within 4 hours is
+// shown as the trim's after-value, marked "(auto)". It is computed
+// in the app from existing readings and never written to the
+// database — writing nox_after is denied by RLS for trims created
+// by another account. A manually filled value always wins. Each
+// reading is used as auto-after for at most one trim: pending trims
+// are matched oldest first, so a reading goes to the earliest
+// waiting trim it fits. The reading itself already counts once in
+// the curve and in pass/team averages, so the auto value completes
+// the trim's before → after pair (stats, best trim, no longer
+// pending) without double-counting the same reading.
+const AUTO_AFTER_MIN_MS = 40 * 60_000;
+const AUTO_AFTER_MAX_MS = 4 * 3600_000;
+
+type EntryWithAutoAfter = Entry & {
+  auto_nox_after: number | null;
+  auto_nox_after_at: string | null;
+  auto_nox_after_reading_id: number | null;
+};
+
+function effectiveNoxAfter(
+  entry: Entry & Partial<EntryWithAutoAfter>,
+): number | null {
+  return entry.nox_after ?? entry.auto_nox_after ?? null;
+}
+
+function isAutoNoxAfter(
+  entry: Entry & Partial<EntryWithAutoAfter>,
+): boolean {
+  return entry.nox_after == null && entry.auto_nox_after != null;
+}
+
+function withAutoNoxAfter(
+  entries: Entry[],
+  readings: Reading[],
+): EntryWithAutoAfter[] {
+  const sortedReadings = [...readings].sort(
+    (a, b) =>
+      new Date(a.occurred_at).getTime() - new Date(b.occurred_at).getTime(),
+  );
+  const usedReadingIds = new Set<number>();
+  const autoByEntryId = new Map<
+    number,
+    { value: number; at: string; readingId: number }
+  >();
+  const pendingOldestFirst = entries
+    .filter((e) => e.nox_after == null)
+    .sort(
+      (a, b) =>
+        new Date(a.occurred_at).getTime() -
+        new Date(b.occurred_at).getTime(),
+    );
+  for (const entry of pendingOldestFirst) {
+    const trimMs = new Date(entry.occurred_at).getTime();
+    const match = sortedReadings.find((r) => {
+      if (usedReadingIds.has(r.id)) return false;
+      if (r.unit !== entry.unit) return false;
+      if (Boolean(r.oil_active) !== Boolean(entry.oil_active)) return false;
+      const dt = new Date(r.occurred_at).getTime() - trimMs;
+      return dt >= AUTO_AFTER_MIN_MS && dt <= AUTO_AFTER_MAX_MS;
+    });
+    if (match) {
+      usedReadingIds.add(match.id);
+      autoByEntryId.set(entry.id, {
+        value: match.nox_value,
+        at: match.occurred_at,
+        readingId: match.id,
+      });
+    }
+  }
+  return entries.map((entry) => {
+    const auto = autoByEntryId.get(entry.id);
+    return {
+      ...entry,
+      auto_nox_after: auto?.value ?? null,
+      auto_nox_after_at: auto?.at ?? null,
+      auto_nox_after_reading_id: auto?.readingId ?? null,
+    };
+  });
+}
+
 // The hourly logging reminder: his rhythm is a start log at the
 // shift change, then one log an hour. One hour after the latest log
 // inside the running pass, it is time to log again. "Senare" in the
@@ -2456,13 +2545,26 @@ function CurveSection({
 
   const { points, windowShifts, domain } = useMemo(() => {
     const all: CurvePoint[] = [];
+    // A reading that serves as a trim's automatic after-value is
+    // labelled as such in the tooltip. It is plotted once, at its
+    // real time — no extra invented point at the trim's time.
+    const autoAfterByReadingId = new Map<number, string>();
+    for (const e of entries) {
+      const withAuto = e as EntryWithAutoAfter;
+      if (isAutoNoxAfter(withAuto) && withAuto.auto_nox_after_reading_id != null) {
+        autoAfterByReadingId.set(
+          withAuto.auto_nox_after_reading_id,
+          `${e.change} (efter, auto)`,
+        );
+      }
+    }
     for (const r of readings) {
       if (r.unit !== unit) continue;
       all.push({
         t: new Date(r.occurred_at).getTime(),
         value: r.nox_value,
         op: r.operator,
-        label: r.note ?? "",
+        label: autoAfterByReadingId.get(r.id) ?? r.note ?? "",
         loadPct: r.load_pct,
         loadTsd: r.load_tsd,
       });
@@ -8530,8 +8632,9 @@ function ShiftSummarySection({
     // mest i procent.
     let best: { entry: Entry; pct: number } | null = null;
     for (const e of entries) {
-      if (!inPass(e.occurred_at) || e.nox_after == null) continue;
-      const pct = pctOf(e.nox_before, e.nox_after);
+      const afterValue = effectiveNoxAfter(e);
+      if (!inPass(e.occurred_at) || afterValue == null) continue;
+      const pct = pctOf(e.nox_before, afterValue);
       if (pct == null) continue;
       if (best == null || pct < best.pct) best = { entry: e, pct };
     }
@@ -8683,7 +8786,8 @@ function ShiftSummarySection({
               {stats.best.entry.change}:{" "}
               <span className="font-mono tabular-nums">
                 {fmtNum(stats.best.entry.nox_before)} →{" "}
-                {fmtNum(stats.best.entry.nox_after ?? 0)}{" "}
+                {fmtNum(effectiveNoxAfter(stats.best.entry) ?? 0)}
+                {isAutoNoxAfter(stats.best.entry) ? " (auto)" : ""}{" "}
                 {stats.best.entry.unit}
               </span>{" "}
               <span
@@ -8696,7 +8800,8 @@ function ShiftSummarySection({
           ) : (
             <p className="mt-1 text-sm text-[var(--dim)]">
               Ingen färdig trimning i passet än — bästa trimningen visas
-              när ett eftervärde är ifyllt.
+              när ett eftervärde finns, ifyllt eller automatiskt hämtat
+              från vanlig loggning.
             </p>
           )}
         </div>
@@ -10543,7 +10648,14 @@ export function App() {
     });
   }
 
-  const entries = entriesQuery.data?.entries ?? [];
+  const rawEntries = entriesQuery.data?.entries ?? [];
+  // Trims without a manual after-value get one computed from the
+  // ordinary readings (see withAutoNoxAfter) — display and stats
+  // only, nothing is written back to the database.
+  const entries = useMemo(
+    () => withAutoNoxAfter(rawEntries, readings),
+    [rawEntries, readings],
+  );
   const latest = entries[0];
   // What the two Info lists show: only the chosen period (latest
   // week by default). Everything older stays saved and is fetched
@@ -10600,7 +10712,7 @@ export function App() {
           id: e.id,
           createdMs,
           occurred_at: e.occurred_at,
-          label: `trimningen "${e.change}" – NOx ${fmtNum(e.nox_before)} → ${e.nox_after != null ? fmtNum(e.nox_after) : "väntar på NOx efter"} ${e.unit}${e.operator ? `, ${operatorLabel(e.operator)}` : ""}, ${fmtWhen(e.occurred_at)}`,
+          label: `trimningen "${e.change}" – NOx ${fmtNum(e.nox_before)} → ${effectiveNoxAfter(e) != null ? `${fmtNum(effectiveNoxAfter(e) ?? 0)}${isAutoNoxAfter(e) ? " (auto)" : ""}` : "väntar på NOx efter"} ${e.unit}${e.operator ? `, ${operatorLabel(e.operator)}` : ""}, ${fmtWhen(e.occurred_at)}`,
         };
       }
     }
@@ -10630,16 +10742,17 @@ export function App() {
   // Only completed trims (with an after-value) count in the stats;
   // pending ones are still waiting for the boiler to respond.
   const pcts = entries
-    .map((e) =>
-      e.nox_after != null ? pctOf(e.nox_before, e.nox_after) : null,
-    )
+    .map((e) => {
+      const after = effectiveNoxAfter(e);
+      return after != null ? pctOf(e.nox_before, after) : null;
+    })
     .filter((p): p is number => p != null);
-  const pendingCount = entries.filter((e) => e.nox_after == null).length;
+  const pendingCount = entries.filter((e) => effectiveNoxAfter(e) == null).length;
   // The orange "väntar på NOx efter" line is a link: tapping it opens
   // the log and jumps straight to the first pending trim's NOx-efter
   // field, focused, so the value can be filled in at once.
   function goToPendingAfter() {
-    const firstPending = entries.find((e) => e.nox_after == null);
+    const firstPending = entries.find((e) => effectiveNoxAfter(e) == null);
     if (!firstPending) return;
     // The pending trim may be older than the list's chosen period —
     // fetch all history forward so its field is actually there.
@@ -10662,7 +10775,7 @@ export function App() {
   // get the reminder box at the top of the page.
   const duePending = entries.filter(
     (e) =>
-      e.nox_after == null &&
+      effectiveNoxAfter(e) == null &&
       nowMs - new Date(e.occurred_at).getTime() >= PENDING_REMIND_MS,
   );
 
@@ -11641,7 +11754,8 @@ export function App() {
               Pannan har haft sina ungefär 50 minuter på{" "}
               {duePending.length === 1 ? "trimningen" : "trimningarna"}{" "}
               nedan — eftervärdet ska ha visat sig nu. Fyll i det här,
-              så räknas trimningen i kurvan och statistiken.
+              eller logga NOx som vanligt så hämtas eftervärdet
+              automatiskt.
             </p>
             <ul className="mt-3 space-y-3">
               {duePending.map((entry) => {
@@ -12671,18 +12785,21 @@ export function App() {
                 </span>
                 <span className="text-2xl text-[var(--dim)]" aria-hidden="true">→</span>
                 <span className="sr-only">blev</span>
-                {latest.nox_after != null ? (
+                {effectiveNoxAfter(latest) != null ? (
                   <>
                     <span className="text-4xl font-semibold tabular-nums">
-                      {fmtNum(latest.nox_after)}
+                      {fmtNum(effectiveNoxAfter(latest) ?? 0)}
                     </span>
-                    <span className="text-lg text-[var(--dim)]">{latest.unit}</span>
-                    {pctOf(latest.nox_before, latest.nox_after) != null && (
+                    <span className="text-lg text-[var(--dim)]">
+                      {latest.unit}
+                      {isAutoNoxAfter(latest) ? " (auto)" : ""}
+                    </span>
+                    {pctOf(latest.nox_before, effectiveNoxAfter(latest) ?? 0) != null && (
                       <span
                         className="ml-auto text-2xl font-semibold tabular-nums"
-                        style={{ color: deltaColor(latest.nox_after - latest.nox_before) }}
+                        style={{ color: deltaColor((effectiveNoxAfter(latest) ?? 0) - latest.nox_before) }}
                       >
-                        {fmtPct(pctOf(latest.nox_before, latest.nox_after) ?? 0)}
+                        {fmtPct(pctOf(latest.nox_before, effectiveNoxAfter(latest) ?? 0) ?? 0)}
                       </span>
                     )}
                   </>
@@ -12731,17 +12848,20 @@ export function App() {
                   )}
                   <p className="mt-1 text-sm text-[var(--dim)]">
                     {fmtWhen(latest.occurred_at)}
-                    {latest.nox_after != null && (
+                    {effectiveNoxAfter(latest) != null && (
                       <>
                         {" · "}
-                        {fmtSigned(latest.nox_after - latest.nox_before)} {latest.unit}
+                        {fmtSigned((effectiveNoxAfter(latest) ?? 0) - latest.nox_before)} {latest.unit}
+                        {isAutoNoxAfter(latest) &&
+                          " · eftervärdet är automatiskt hämtat från vanlig loggning"}
                       </>
                     )}
                   </p>
-                  {latest.nox_after == null && (
+                  {effectiveNoxAfter(latest) == null && (
                     <p className="mt-1 text-sm text-[var(--dim)]">
                       NOx efter syns inte direkt — pannan tar ungefär 50 minuter
-                      på sig. Fyll i värdet i loggen nedan när det har visat sig.
+                      på sig. Logga NOx som vanligt så hämtas eftervärdet
+                      automatiskt, eller fyll i det i loggen nedan.
                     </p>
                   )}
                   {contextParts(latest, false).length > 0 && (
@@ -13431,15 +13551,16 @@ export function App() {
               ) : (
               <ul className="mt-3 space-y-3">
               {visibleEntries.map((entry) => {
+                const afterValue = effectiveNoxAfter(entry);
                 const pct =
-                  entry.nox_after != null
-                    ? pctOf(entry.nox_before, entry.nox_after)
+                  afterValue != null
+                    ? pctOf(entry.nox_before, afterValue)
                     : null;
                 const diff =
-                  entry.nox_after != null
-                    ? entry.nox_after - entry.nox_before
+                  afterValue != null
+                    ? afterValue - entry.nox_before
                     : null;
-                const pending = entry.nox_after == null;
+                const pending = afterValue == null;
                 return (
                   <li
                     key={entry.id}
@@ -13482,7 +13603,8 @@ export function App() {
                       </p>
                     ) : (
                       <p className="mt-1 font-mono text-lg tabular-nums">
-                        {fmtNum(entry.nox_before)} → {fmtNum(entry.nox_after ?? 0)}{" "}
+                        {fmtNum(entry.nox_before)} → {fmtNum(afterValue ?? 0)}
+                        {isAutoNoxAfter(entry) ? " (auto)" : ""}{" "}
                         <span className="text-sm text-[var(--dim)]">
                           {entry.unit} · {fmtSigned(diff ?? 0)}
                         </span>
@@ -13491,6 +13613,13 @@ export function App() {
                     {contextParts(entry, true).length > 0 && (
                       <p className="mt-1 text-sm text-[var(--dim)]">
                         {contextParts(entry, true).join(" · ")}
+                      </p>
+                    )}
+                    {isAutoNoxAfter(entry) && (
+                      <p className="mt-1 text-sm text-[var(--dim)]">
+                        Eftervärdet är automatiskt hämtat från vanlig
+                        loggning. Vill du sätta ett eget värde i stället,
+                        använd Ändra.
                       </p>
                     )}
                     <EspReadings entry={entry} />
