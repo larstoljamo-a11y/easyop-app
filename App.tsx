@@ -9697,6 +9697,7 @@ export function App() {
   const [pendingSaveErrorId, setPendingSaveErrorId] = useState<number | null>(
     null,
   );
+  const [pendingSaveErrorDetail, setPendingSaveErrorDetail] = useState("");
 
   const fillAfter = useMutation({
     // Patch ONLY nox_after. Sending every field back unchanged meant
@@ -9712,11 +9713,35 @@ export function App() {
       });
       setPendingErrorId(null);
       setPendingSaveErrorId(null);
+      setPendingSaveErrorDetail("");
       // The after-value arriving is a fresh green result when it
       // lands on or under the target.
       noteLoggedNox(payload.noxAfter, payload.entry.unit);
     },
-    onError: (_error, payload) => setPendingSaveErrorId(payload.entry.id),
+    onError: (error, payload) => {
+      // Show the real database error (code + message), never any
+      // token or password, so a refused save can be diagnosed from
+      // the screen instead of guessed at.
+      const err = error as {
+        code?: string;
+        message?: string;
+        details?: string;
+        hint?: string;
+      };
+      const parts = [err?.code, err?.message, err?.details, err?.hint]
+        .filter(Boolean)
+        .join(" ");
+      let detail = parts || String(error);
+      if (
+        err?.code === "PGRST116" ||
+        /0 rows|no rows|JSON object requested/i.test(detail)
+      ) {
+        detail +=
+          " — databasen uppdaterade ingen rad. Trimningen kan tillhöra ett annat konto, och databasen tillåter bara ändring av egna rader.";
+      }
+      setPendingSaveErrorDetail(detail);
+      setPendingSaveErrorId(payload.entry.id);
+    },
     onSettled: invalidate,
   });
 
@@ -9725,11 +9750,13 @@ export function App() {
     const value = parseNum(raw);
     if (value == null) {
       setPendingSaveErrorId(null);
+      setPendingSaveErrorDetail("");
       setPendingErrorId(entry.id);
       return;
     }
     setPendingErrorId(null);
     setPendingSaveErrorId(null);
+    setPendingSaveErrorDetail("");
     fillAfter.mutate({ entry, noxAfter: value });
   }
 
@@ -11421,6 +11448,9 @@ export function App() {
                       >
                         Det gick inte att spara NOx efter — värdet är inte
                         sparat. Försök igen.
+                        {pendingSaveErrorDetail
+                          ? ` (Fel: ${pendingSaveErrorDetail})`
+                          : ""}
                       </p>
                     )}
                   </li>
@@ -13245,6 +13275,7 @@ export function App() {
                         {pendingSaveErrorId === entry.id && (
                           <p role="alert" className="mt-2 text-sm font-medium text-[var(--warn)]">
                             Det gick inte att spara NOx efter — värdet är inte sparat. Försök igen.
+                            {pendingSaveErrorDetail ? ` (Fel: ${pendingSaveErrorDetail})` : ""}
                           </p>
                         )}
                       </div>
