@@ -1848,6 +1848,8 @@ type CurvePoint = {
   value: number;
   op: Operator;
   label: string;
+  loadPct?: number | null;
+  loadTsd?: number | null;
 };
 
 function CurveTooltip(props: {
@@ -1869,6 +1871,23 @@ function CurveTooltip(props: {
       {typeof p.label === "string" && p.label && (
         <p className="max-w-56">{p.label}</p>
       )}
+    </div>
+  );
+}
+
+function LoadTooltip(props: {
+  active?: boolean;
+  payload?: { payload: { t: number; load: number | null; unit: string } }[];
+}) {
+  if (!props.active || !props.payload?.length) return null;
+  const p = props.payload[0]?.payload;
+  if (!p || p.load == null) return null;
+  return (
+    <div className="rounded-[var(--radius)] border border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-sm shadow">
+      <p className="font-mono font-semibold tabular-nums">
+        Last {fmtNum(p.load)} {p.unit}
+      </p>
+      <p className="text-[var(--dim)]">{dayTimeFmt.format(new Date(p.t))}</p>
     </div>
   );
 }
@@ -2381,17 +2400,33 @@ function CurveSection({
         value: r.nox_value,
         op: r.operator,
         label: r.note ?? "",
+        loadPct: r.load_pct,
+        loadTsd: r.load_tsd,
       });
     }
     for (const e of entries) {
       if (e.unit !== unit) continue;
       const t = new Date(e.occurred_at).getTime();
       const op: Operator = e.operator ?? "me";
-      all.push({ t, value: e.nox_before, op, label: `${e.change} (före)` });
+      all.push({
+        t,
+        value: e.nox_before,
+        op,
+        label: `${e.change} (före)`,
+        loadPct: e.load_pct,
+        loadTsd: e.load_tsd,
+      });
       // A trim whose after-value is still pending only contributes its
       // before point — no invented after point on the curve.
       if (e.nox_after != null) {
-        all.push({ t, value: e.nox_after, op, label: `${e.change} (efter)` });
+        all.push({
+          t,
+          value: e.nox_after,
+          op,
+          label: `${e.change} (efter)`,
+          loadPct: e.load_pct,
+          loadTsd: e.load_tsd,
+        });
       }
     }
     all.sort((a, b) => a.t - b.t || a.value - b.value);
@@ -2622,6 +2657,105 @@ function CurveSection({
       </LineChart>
     </ResponsiveContainer>
   );
+
+
+  // Load curve under the NOx curve: same time axis and period, built
+  // from the load logged with the same readings/trims. Context only —
+  // low NOx at low load reads differently than low NOx from trimming.
+  // No grades and no warning colours on load. Percent is preferred;
+  // ton TS/day is used when no percent was logged. Points without a
+  // load value are skipped so they never break the line, and gaps over
+  // 3 hours break it just like the NOx curve.
+  const loadUnit = points.some((p) => p.loadPct != null) ? "%" : "tDS/d";
+  const loadRows = useMemo(() => {
+    const raw: { t: number; load: number; unit: string }[] = [];
+    for (const p of points) {
+      const v = loadUnit === "%" ? p.loadPct : p.loadTsd;
+      if (v == null) continue;
+      const last = raw[raw.length - 1];
+      if (last && last.t === p.t) last.load = v;
+      else raw.push({ t: p.t, load: v, unit: loadUnit });
+    }
+    const out: { t: number; load: number | null; unit: string }[] = [];
+    raw.forEach((r, i) => {
+      out.push(r);
+      const next = raw[i + 1];
+      if (next && next.t - r.t > GAP_BREAK_MS) {
+        out.push({ t: r.t + (next.t - r.t) / 2, load: null, unit: loadUnit });
+      }
+    });
+    return out;
+  }, [points, loadUnit]);
+  const loadValues = loadRows
+    .map((r) => r.load)
+    .filter((v): v is number => v != null);
+  const loadDomain = useMemo<[number, number] | ["auto", "auto"]>(() => {
+    if (!loadValues.length) return ["auto", "auto"];
+    const lo = Math.min(...loadValues);
+    const hi = Math.max(...loadValues);
+    const pad = Math.max(loadUnit === "%" ? 3 : 100, (hi - lo) * 0.2);
+    return [Math.max(0, Math.floor(lo - pad)), Math.ceil(hi + pad)];
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [loadRows, loadUnit]);
+  const latestLoad = loadValues.length
+    ? loadValues[loadValues.length - 1]
+    : null;
+
+  const renderLoadChart = () =>
+    loadValues.length === 0 ? null : (
+      <div className="mt-2">
+        <p className="text-sm font-medium text-[var(--dim)]">
+          Last ({loadUnit})
+          {latestLoad != null && (
+            <span className="ml-2 font-mono tabular-nums">
+              senaste {fmtNum(latestLoad)} {loadUnit}
+            </span>
+          )}
+        </p>
+        <div
+          className="mt-1 h-24 w-full rounded-[var(--radius)] bg-[var(--curve-bg)] p-1"
+          role="img"
+          aria-label={`Lastkurva i ${loadUnit} under NOx-kurvan, samma tidsaxel`}
+        >
+          <ResponsiveContainer width="100%" height="100%">
+            <LineChart
+              data={loadRows}
+              margin={{ top: 8, right: 12, bottom: 0, left: 0 }}
+            >
+              <CartesianGrid
+                stroke="var(--curve-grid)"
+                strokeDasharray="3 3"
+              />
+              <XAxis
+                dataKey="t"
+                type="number"
+                domain={[domain[0], domain[1]]}
+                tickFormatter={tickFmt}
+                tick={{ fontSize: 11, fill: "var(--curve-tick)" }}
+                stroke="var(--curve-grid)"
+              />
+              <YAxis
+                domain={loadDomain}
+                width={44}
+                tick={{ fontSize: 11, fill: "var(--curve-tick)" }}
+                stroke="var(--curve-grid)"
+              />
+              <Tooltip content={<LoadTooltip />} />
+              <Line
+                type="monotone"
+                dataKey="load"
+                stroke="#94a3b8"
+                strokeWidth={2}
+                dot={{ r: 3 }}
+                connectNulls={false}
+                isAnimationActive={false}
+                name="Last"
+              />
+            </LineChart>
+          </ResponsiveContainer>
+        </div>
+      </div>
+    );
 
   const legend = (
     <div className="flex flex-wrap gap-x-4 gap-y-1 text-sm">
@@ -2873,6 +3007,7 @@ function CurveSection({
             >
               {renderChart()}
             </div>
+            {renderLoadChart()}
             {statsLine}
           </>
         )}
@@ -2910,6 +3045,7 @@ function CurveSection({
           >
             {renderChart()}
           </div>
+          {renderLoadChart()}
           {statsLine && <div className="mt-2">{statsLine}</div>}
         </div>
       )}
